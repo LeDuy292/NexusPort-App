@@ -53,7 +53,7 @@ export default function BookingDetailScreen() {
         ) : !booking ? (
           <View style={{ alignItems: "center", justifyContent: "center", paddingVertical: 60 }}>
             <ActivityIndicator size="large" color="#ff682c" />
-            <Text style={[ui.muted, { marginTop: 12 }]}>Đang tải thông tin booking...</Text>
+            <Text style={[ui.muted, { marginTop: 12 }]}>Đang tải lịch hẹn…</Text>
           </View>
         ) : (
           <>
@@ -61,7 +61,7 @@ export default function BookingDetailScreen() {
             <View style={ui.card}>
               <View style={ui.row}>
                 <View>
-                  <Text style={{ color: "#64748b", fontSize: 11, fontWeight: "700", textTransform: "uppercase" }}>MÃ BOOKING</Text>
+                  <Text style={{ color: "#64748b", fontSize: 11, fontWeight: "700", textTransform: "uppercase" }}>Mã lịch hẹn</Text>
                   <Text style={{ color: "#0f172a", fontSize: 24, fontWeight: "900", letterSpacing: -0.5, marginTop: 2 }}>
                     {booking.bookingCode}
                   </Text>
@@ -81,7 +81,7 @@ export default function BookingDetailScreen() {
               {booking.status === "completed" && (
                 <View style={{ backgroundColor: "#f0fdf4", padding: 10, borderRadius: 10, marginTop: 4 }}>
                   <Text style={{ color: "#166534", fontSize: 12, lineHeight: 18 }}>
-                    Đã hoàn tất giao nhận tại bãi. Hành trình sẽ ghi nhận khi xe Gate Out qua cổng.
+                    Đã hoàn tất giao nhận tại bãi. Chờ ghi nhận xe qua cổng ra.
                   </Text>
                 </View>
               )}
@@ -128,7 +128,7 @@ export default function BookingDetailScreen() {
 
               {booking.status === "pending" && (
                 <Text style={{ color: "#78350f", lineHeight: 21, fontSize: 13 }}>
-                  Booking này đang chờ điều độ duyệt nên chưa có lịch hẹn để thực hiện. Lịch và các bước xác nhận sẽ mở sau khi được duyệt.
+                  Điều độ đang xét duyệt khung giờ hẹn. Các thao tác được mở sau khi lịch hẹn được phê duyệt.
                 </Text>
               )}
 
@@ -168,7 +168,7 @@ export default function BookingDetailScreen() {
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                     <MaterialCommunityIcons name="map-marker-path" size={18} color="#ea580c" />
                     <Text style={{ color: "#ea580c", fontWeight: "800", fontSize: 14 }}>
-                      Theo dõi hành trình & Smart Route
+                      Theo dõi hành trình tại cảng
                     </Text>
                   </View>
                   <Text style={{ color: "#9a3412", fontSize: 12 }}>
@@ -260,7 +260,7 @@ export default function BookingDetailScreen() {
                       </Text>
                     </View>
                     <Text style={[ui.muted, { marginTop: 4, fontSize: 11 }]}>
-                      Tự động cập nhật khi cổng xác nhận Gate In và nhân viên bãi hoàn tất thao tác.
+                      Điểm giao nhận hiển thị sau khi xe qua cổng vào.
                     </Text>
                   </TouchableOpacity>
                 )}

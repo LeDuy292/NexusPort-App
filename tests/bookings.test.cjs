@@ -38,3 +38,22 @@ test("approved schedules remain viewable in history without granting another gat
   assert.equal(isApproved(status),false);
  }
 });
+
+test("a future appointment shows the exact arrival opening and appointment time in Vietnam", () => {
+  const { arrivalBlockNotice } = createHarness().load("src/features/bookings/bookingPresentation.ts");
+  const booking = { appointmentStart: "2026-12-01T02:30:00Z", coordination: { canArrive: false } };
+
+  const notice = arrivalBlockNotice(booking, "2026-11-28T02:29:59.999Z");
+  assert.equal(notice.title, "Chưa mở xác nhận đến cổng");
+  assert.match(notice.detail, /Có thể xác nhận từ .*09:30.*28\/11\/2026/);
+  assert.match(notice.detail, /Giờ hẹn vào cảng .*09:30.*01\/12\/2026/);
+
+  assert.equal(arrivalBlockNotice(booking, "2026-11-28T02:30:00Z").title, "Chưa thể xác nhận đến cổng");
+  assert.equal(arrivalBlockNotice({ ...booking, appointmentStart: "" }).title, "Chưa có khung giờ hẹn");
+});
+
+test("the server controls whether the arrival action is available", () => {
+  const { arrivalBlockNotice } = createHarness().load("src/features/bookings/bookingPresentation.ts");
+  const booking = { appointmentStart: "2026-12-01T02:30:00Z", coordination: { canArrive: true } };
+  assert.equal(arrivalBlockNotice(booking, "2026-11-20T05:00:00Z"), null);
+});

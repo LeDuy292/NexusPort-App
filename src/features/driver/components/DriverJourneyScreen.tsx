@@ -90,7 +90,7 @@ export default function DriverJourneyScreen() {
     <View style={styles.header}>
       <View style={{ flex: 1 }}>
         <Text style={styles.eyebrow}>NEXUSPORT / TÀI XẾ</Text>
-        <Text style={styles.heading}>Hành trình của bạn</Text>
+        <Text style={styles.heading}>Hành trình tại cảng</Text>
         <Text style={ui.muted}>Xin chào, {feed?.profile?.fullName || user?.fullName || user?.username}</Text>
       </View>
       <TouchableOpacity accessibilityLabel="Báo sự cố SOS" onPress={() => router.push('/(driver)/incident' as any)} style={[styles.iconButton, { backgroundColor: '#fee2e2' }]}>
@@ -102,16 +102,15 @@ export default function DriverJourneyScreen() {
     </View>
     <ScrollView contentContainerStyle={[ui.content, { paddingTop: 8 }]} refreshControl={<RefreshControl refreshing={journey.refreshing || feedLoading} onRefresh={() => void refresh()} tintColor="#1d6c56" />}>
       <BookingFeedState />
-      {feed && !booking && <View style={ui.card}><Text style={ui.title}>{bookingId ? 'Không tìm thấy booking được chọn' : 'Chưa có hành trình được giao'}</Text><Text style={ui.text}>Chọn một booking của bạn để xem các chặng và hướng dẫn thực hiện.</Text>{button('Xem booking được giao', () => router.push('/(driver)/bookings'))}</View>}
+      {feed && !booking && <View style={ui.card}><Text style={ui.title}>{bookingId ? 'Không tìm thấy lịch hẹn đã chọn' : 'Chưa có lịch hẹn được giao'}</Text>{button('Xem lịch hẹn được giao', () => router.push('/(driver)/bookings'))}</View>}
       {bookings.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {bookings.map(item => <TouchableOpacity key={item.id} disabled={acting} accessibilityRole="button" accessibilityState={{ selected: item.id === bookingId }} onPress={() => { setBookingId(item.id); setContainerId(''); }} style={[styles.chip, item.id === bookingId && styles.selectedChip]}><Text style={{ color: item.id === bookingId ? '#145540' : '#64748b', fontWeight: '700', fontSize: 12 }}>{item.bookingCode}</Text></TouchableOpacity>)}
       </ScrollView>}
       {booking && <>
         <View style={styles.summary}>
-          <View style={ui.row}><Text style={styles.eyebrow}>{bookingTypeLabel(booking.bookingType).toUpperCase()}</Text><TouchableOpacity onPress={() => router.push({ pathname: '/(driver)/booking-detail', params: { id: booking.id } })}><Text style={styles.link}>Xem booking ↗</Text></TouchableOpacity></View>
+          <View style={ui.row}><Text style={styles.eyebrow}>{bookingTypeLabel(booking.bookingType).toUpperCase()}</Text><TouchableOpacity onPress={() => router.push({ pathname: '/(driver)/booking-detail', params: { id: booking.id } })}><Text style={styles.link}>Chi tiết lịch hẹn ↗</Text></TouchableOpacity></View>
           <Text style={styles.bookingCode}>{booking.bookingCode}</Text>
           <Text style={ui.text}>{booking.truckPlate || 'Chưa gán xe'} · {container?.containerNo || 'Chưa có container'}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: journey.error || feedError ? '#b45309' : '#1d6c56' }} /><Text style={ui.muted}>{journey.error || feedError ? 'Chưa xác nhận lại kết nối' : journey.connected ? 'Đang đồng bộ sự kiện' : 'Tự kiểm tra mỗi 15 giây'}{journey.updatedAt ? ` · ${new Date(journey.updatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}</Text></View>
         </View>
         {notice && <View style={styles.note}><Text style={ui.text}>{notice}</Text></View>}
         {!notice && <>
@@ -138,24 +137,22 @@ export default function DriverJourneyScreen() {
           {!isCurrent && <TouchableOpacity onPress={() => setViewStage(current)} style={styles.note}><Text style={styles.link}>{stepState === 'done' ? 'Đang xem lại chặng đã hoàn tất.' : 'Xem trước hướng dẫn chặng này.'} Trở về chặng hiện tại →</Text></TouchableOpacity>}
           {isCurrent && selected === 'ready' && <DriverArrivalCard booking={booking} disabled={!canCoordinate} />}
           {isCurrent && selected === 'gate_in' && <View style={styles.note}>
-            <Text style={ui.text}>Đến GATE-01 với xe {booking.truckPlate}. Camera sẽ kiểm tra biển số và lệnh vào cổng.</Text>
-            <Text style={ui.muted}>Hệ thống hiện mô phỏng xe qua barie trong 10 giây sau khi xác minh thành công. Bước tiếp theo mở khi API ghi nhận Gate In.</Text>
+            <Text style={ui.text}>Đưa xe {booking.truckPlate} đến GATE-01 để đối soát biển số và lệnh vào cổng.</Text>
             <Text style={ui.muted}>Lệnh có hiệu lực đến {bookingTime(booking.gateEntryOrder?.validUntil)}.</Text>
           </View>}
           {isCurrent && selected === 'to_yard' && <>
-            <Text style={ui.text}>{target ? `Đang trên đường tới ${target}. Trạng thái này được giữ đến khi bạn xác nhận đã đến.` : route ? 'Đã vào bãi. Đang chờ điểm giao nhận được phân công.' : 'Đã ghi nhận vào cổng. Đang đồng bộ điểm giao nhận và lộ trình.'}</Text>
+            <Text style={ui.text}>{target ? `Đi theo tuyến được chỉ định đến ${target}.` : 'Đã qua cổng vào. Chờ thông tin điểm giao nhận.'}</Text>
             {route?.navigation?.status === 'available' && route.navigation.distanceMeters!=null && route.navigation.estimatedSeconds!=null && <Text style={ui.muted}>{Math.round(route.navigation.distanceMeters || 0)} m · khoảng {Math.max(1, Math.ceil((route.navigation.estimatedSeconds || 0) / 60))} phút</Text>}
-            {progress?.canArrive ? button('Tôi đã đến đúng điểm giao nhận', () => setModal('arrive'), !fresh) : <Text style={ui.muted}>Chờ tuyến và điểm giao nhận hợp lệ. Bạn chưa cần thực hiện thao tác khác.</Text>}
+            {progress?.canArrive && button('Xác nhận đến điểm giao nhận', () => setModal('arrive'), !fresh)}
           </>}
           {isCurrent && selected === 'handover' && <>
             <Text style={ui.text}>Vị trí: {target || route?.navigation?.origin?.label || 'Điểm giao nhận được phân công'}</Text>
-            <Text style={ui.text}>{progress?.containerConfirmedAt ? 'Đã xác nhận container này. Chọn container còn lại của booking để tiếp tục; chỉ ra cổng khi tất cả đã hoàn tất.' : progress?.canConfirmContainer ? 'Nhân viên bãi đã xử lý xong. Kiểm tra container và xác nhận kết quả giao nhận.' : 'Chờ nhân viên bãi hoàn tất lệnh xử lý. Nút xác nhận sẽ tự mở khi có kết quả.'}</Text>
+            <Text style={ui.text}>{progress?.containerConfirmedAt ? 'Đã xác nhận giao nhận container này.' : progress?.canConfirmContainer ? 'Kiểm tra số container, số niêm chì và tình trạng vỏ trước khi xác nhận.' : 'Chờ nhân viên bãi hoàn tất thao tác giao nhận.'}</Text>
             {progress?.containerConfirmedAt && containers?.next && containers.next.id !== container?.id && button(`Tiếp tục ${containers.next.containerNo}`, () => setContainerId(containers.next!.id), !fresh)}
             {progress?.canConfirmContainer && button(`Kiểm tra & xác nhận ${bookingTypeLabel(booking.bookingType).toLowerCase()}`, () => { setCondition('OK'); setModal('confirm'); }, !fresh)}
           </>}
-          {isCurrent && selected === 'to_exit' && <View style={styles.note}><Text style={ui.text}>Đã hoàn tất giao nhận các container của booking. Theo tuyến trên bản đồ đến {progress?.exitGateCode || 'GATE-02'}.</Text></View>}
-          {isCurrent && selected === 'gate_out' && <Text style={ui.text}>Đang ở mốc cổng ra. Chờ hệ thống kiểm tra và ghi nhận xe qua cổng. Hoàn thành sẽ tự cập nhật.</Text>}
-          {selected === 'completed' && isCurrent && <Text style={{ color: '#1d6c56', lineHeight: 22 }}>Đã hoàn tất giao / nhận hàng và rời cảng. Chạm các chặng phía trên để xem lại.</Text>}
+          {isCurrent && selected === 'to_exit' && <View style={styles.note}><Text style={ui.text}>Đã hoàn tất giao nhận. Đi theo tuyến chỉ định đến {progress?.exitGateCode || 'GATE-02'}.</Text></View>}
+          {isCurrent && selected === 'gate_out' && <Text style={ui.text}>Chờ đối soát và ghi nhận xe qua cổng ra.</Text>}
           {actionError && <Text accessibilityRole="alert" style={styles.error}>{actionError}</Text>}
         </View>
         {(journey.error || feedError) && <View accessibilityRole="alert" style={[ui.card, { backgroundColor: '#fff7ed' }]}><Text style={styles.error}>{journey.error || feedError}</Text><Text style={ui.text}>Thông tin hành trình có thể chưa mới. Xác nhận đến điểm và giao nhận được tạm khóa cho đến khi cập nhật thành công.</Text><TouchableOpacity onPress={() => void refresh()}><Text style={styles.link}>Cập nhật lại</Text></TouchableOpacity></View>}

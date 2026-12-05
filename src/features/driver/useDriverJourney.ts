@@ -9,13 +9,11 @@ export function useDriverJourney(bookingId?: string, containerId?: string) {
     key: string;
     route: SmartRoute | null;
     routes: SmartRoute[];
-    at: string;
   } | null>(null);
   const [map, setMap] = useState<YardMap | null>(null);
   const [mapWarning, setMapWarning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [connected, setConnected] = useState(false);
   const scope = `${bookingId || ""}:${containerId || ""}`;
   const current = useRef(scope);
   current.current = scope;
@@ -49,7 +47,6 @@ export function useDriverJourney(bookingId?: string, containerId?: string) {
           key: scope,
           route: result.route,
           routes: result.routes,
-          at: new Date().toISOString(),
         });
       setError(result.error);
     } catch (err) {
@@ -94,21 +91,14 @@ export function useDriverJourney(bookingId?: string, containerId?: string) {
     const app = AppState.addEventListener("change", (state) => {
       if (state === "active") void latest.current();
     });
-    void subscribeYardRealtime(
-      () => {
-        if (!disposed) void latest.current();
-      },
-      (value) => {
-        if (!disposed) setConnected(value);
-      },
-    )
+    void subscribeYardRealtime(() => {
+      if (!disposed) void latest.current();
+    })
       .then((fn) => {
         if (disposed) fn();
         else cleanup = fn;
       })
-      .catch(() => {
-        if (!disposed) setConnected(false);
-      });
+      .catch(() => {});
     return () => {
       disposed = true;
       clearInterval(timer);
@@ -136,7 +126,6 @@ export function useDriverJourney(bookingId?: string, containerId?: string) {
             ),
             route,
           ],
-          at: new Date().toISOString(),
         }));
         if (route.navigation?.map) {
           setMap(route.navigation.map);
@@ -156,11 +145,9 @@ export function useDriverJourney(bookingId?: string, containerId?: string) {
     routes: snapshot?.key === scope ? snapshot.routes : [],
     map,
     mapWarning,
-    updatedAt: snapshot?.key === scope ? snapshot.at : null,
     loading: snapshot?.key !== scope,
     refreshing,
     error,
-    connected,
     reload,
     mutate,
   };

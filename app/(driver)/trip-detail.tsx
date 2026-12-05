@@ -145,7 +145,7 @@ export default function TripDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Lệnh điều phối xe (khớp với bảng điều phối bên điều độ) */}
-        {booking && isBeforeGateIn(trip.status) && <DriverArrivalCard booking={booking} compact />}
+        {booking && isBeforeGateIn(trip.status) && <DriverArrivalCard booking={booking} />}
 
         {/* Việc cần làm tiếp theo */}
         {!isDone && flow.current && (

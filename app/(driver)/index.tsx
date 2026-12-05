@@ -8,8 +8,8 @@ import { BookingApprovalNotice, BookingCard, BookingFeedState, ui } from "../../
 import { canViewAppointment, isApproved } from "../../src/features/bookings/bookingPresentation";
 
 const ACTIONS = [
-  { label: "Lệnh vận chuyển", subtitle: "Chuyến xe được giao & 11 bước hành trình", icon: "truck-fast-outline", route: "/(driver)/trips", color: "#ff682c", bg: "#fff7ed" },
-  { label: "Hành trình Smart Route", subtitle: "Sơ đồ bãi 2D & hướng dẫn điều hướng", icon: "map-marker-path", route: "/(driver)/yard-navigation", color: "#0284c7", bg: "#f0f9ff" },
+  { label: "Lệnh vận chuyển", subtitle: "Chuyến xe được giao và tiến độ xử lý", icon: "truck-fast-outline", route: "/(driver)/trips", color: "#ff682c", bg: "#fff7ed" },
+  { label: "Hành trình tại cảng", subtitle: "Sơ đồ bãi và tuyến di chuyển", icon: "map-marker-path", route: "/(driver)/yard-navigation", color: "#0284c7", bg: "#f0f9ff" },
   { label: "Lịch hẹn được giao", subtitle: "Danh sách xe, hàng hóa & trạng thái duyệt", icon: "clipboard-list-outline", route: "/(driver)/bookings", color: "#ea580c", bg: "#fff7ed" },
   { label: "Lịch hẹn", subtitle: "Khung giờ lịch hẹn cảng đã được duyệt", icon: "calendar-clock", route: "/(driver)/appointments", color: "#0284c7", bg: "#f0f9ff" },
   { label: "Báo sự cố (SOS)", subtitle: "Phản ánh xe, hàng hoặc sự cố tại bãi", icon: "alert-circle-outline", route: "/(driver)/incident", color: "#dc2626", bg: "#fef2f2" },

@@ -3,12 +3,12 @@ import type { SmartRoute } from './services/smartRouteService';
 
 export type JourneyStage = 'ready' | 'gate_in' | 'to_yard' | 'handover' | 'to_exit' | 'gate_out' | 'completed';
 export const JOURNEY_STAGES: { id: JourneyStage; title: string; icon: string; description: string }[] = [
-  { id: 'ready', title: 'Sẵn sàng', icon: 'checkmark-circle-outline', description: 'Đến khu chờ được phép, xác nhận sẵn sàng và nhận lệnh gọi của điều độ.' },
-  { id: 'gate_in', title: 'Cổng vào', icon: 'enter-outline', description: 'Đến đúng cổng, để camera đối soát biển số với khai báo và lệnh vào cảng.' },
-  { id: 'to_yard', title: 'Đến điểm nhận', icon: 'navigate-outline', description: 'Theo tuyến được phân công đến điểm giao nhận. Chỉ xác nhận đã đến khi xe ở đúng điểm.' },
-  { id: 'handover', title: 'Giao / nhận hàng', icon: 'cube-outline', description: 'Chờ nhân viên bãi xử lý, kiểm tra số container, số chì và tình trạng trước khi xác nhận.' },
-  { id: 'gate_out', title: 'Qua cổng ra', icon: 'exit-outline', description: 'Camera cổng ra đối soát biển số với cùng lịch hẹn, lượt vào và các container đã hoàn tất. Hệ thống ghi nhận xe rời cảng sau khi qua cổng.' },
-  { id: 'completed', title: 'Hoàn thành', icon: 'flag-outline', description: 'Đã ghi nhận xe rời cảng. Có thể xem lại các mốc và thông tin booking.' },
+  { id: 'ready', title: 'Đến khu vực chờ', icon: 'checkmark-circle-outline', description: 'Xác nhận đã đến khu vực chờ để điều độ sắp xếp xe vào cảng.' },
+  { id: 'gate_in', title: 'Qua cổng vào', icon: 'enter-outline', description: 'Cổng vào đối soát biển số xe và lệnh vào cảng.' },
+  { id: 'to_yard', title: 'Đến điểm giao nhận', icon: 'navigate-outline', description: 'Xác nhận khi xe đã dừng đúng điểm giao nhận được chỉ định.' },
+  { id: 'handover', title: 'Giao nhận container', icon: 'cube-outline', description: 'Kiểm tra container và xác nhận giao nhận sau khi nhân viên bãi hoàn tất thao tác.' },
+  { id: 'gate_out', title: 'Qua cổng ra', icon: 'exit-outline', description: 'Cổng ra đối soát lượt vào cảng và kết quả giao nhận.' },
+  { id: 'completed', title: 'Hoàn tất chuyến', icon: 'flag-outline', description: 'Đã xác nhận giao nhận container và ghi nhận xe qua cổng ra.' },
 ];
 
 export function currentJourneyStage(booking?: DriverBooking | null, route?: SmartRoute | null): JourneyStage {
@@ -48,7 +48,7 @@ export function containerProgress(booking: DriverBooking, routes: SmartRoute[]) 
 
 export function bookingJourneyNotice(booking: DriverBooking): string | null {
   const status = booking.status.toLowerCase();
-  if (status === 'pending') return 'Lịch hẹn đang chờ duyệt nên chưa thể thực hiện. Lịch và các bước xác nhận chỉ mở sau khi điều độ duyệt. Ứng dụng sẽ tự cập nhật khi có kết quả.';
-  if (['canceled', 'cancelled', 'rejected', 'expired'].includes(status)) return 'Lịch hẹn này không còn được thực hiện. Bạn có thể xem thông tin và chọn booking khác.';
+  if (status === 'pending') return 'Lịch hẹn đang chờ duyệt. Các thao tác được mở sau khi lịch hẹn được phê duyệt.';
+  if (['canceled', 'cancelled', 'rejected', 'expired'].includes(status)) return 'Lịch hẹn này không còn hiệu lực. Hãy chọn lịch hẹn khác để tiếp tục.';
   return null;
 }

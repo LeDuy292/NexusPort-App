@@ -1,3 +1,4 @@
+import { ARRIVAL_ACTION_LABEL, bookingDispatchLabel } from "../bookings/bookingPresentation";
 import type { DriverBooking } from "../bookings/types";
 import type { TripDetail, Trip } from "./services/tripService";
 
@@ -66,12 +67,12 @@ export function buildTripFlow(trip: TripLike, booking?: DriverBooking | null): {
     finish: order >= STATUS_ORDER.Completed,
   };
   const defs: { phase: string; key: string; label: string; actor: string; at?: string | null }[] = [
-    { phase: "Vào cổng · Điều độ & cổng", key: "arrive", label: "Báo đã đến cổng", actor: "Tài xế", at: dispatch?.arrivedAt },
-    { phase: "Vào cổng · Điều độ & cổng", key: "call", label: "Điều độ gọi vào cổng · bạn nhận lệnh", actor: "Điều độ", at: dispatch?.acknowledgedAt || entry?.issuedAt },
-    { phase: "Vào cổng · Điều độ & cổng", key: "gatein", label: "Qua cổng vào (Gate In)", actor: "Cổng", at: t.gateIn },
+    { phase: "Điều phối vào cảng", key: "arrive", label: "Xác nhận đến cổng", actor: "Tài xế", at: dispatch?.arrivedAt },
+    { phase: "Điều phối vào cảng", key: "call", label: "Nhận lệnh vào cổng", actor: "Điều độ", at: dispatch?.acknowledgedAt || entry?.issuedAt },
+    { phase: "Điều phối vào cảng", key: "gatein", label: "Qua cổng vào", actor: "Cổng", at: t.gateIn },
     { phase: "Trong cảng · Nhân viên bãi", key: "yard", label: "Đến điểm giao nhận / bãi", actor: "Tài xế", at: t.arrivedAtYard },
     { phase: "Trong cảng · Nhân viên bãi", key: "handover", label: isPickup ? "Nhận container tại bãi" : "Giao container tại bãi", actor: "Nhân viên bãi", at: t.containerDelivered },
-    { phase: "Ra cảng", key: "gateout", label: "Qua cổng ra (Gate Out)", actor: "Cổng", at: t.gateOut },
+    { phase: "Ra cảng", key: "gateout", label: "Qua cổng ra", actor: "Cổng", at: t.gateOut },
     { phase: "Ra cảng", key: "finish", label: "Trả xe & hoàn thành", actor: "Tài xế", at: t.completed },
   ];
 
@@ -80,12 +81,14 @@ export function buildTripFlow(trip: TripLike, booking?: DriverBooking | null): {
   if (!cancelled) currentKey = defs.find((d) => !doneFlags[d.key])?.key || null;
 
   const hintFor = (key: string): string | undefined => {
-    if (key === "arrive") return booking ? "Khi đến khu chờ tại cổng, bấm \"Đã đến cổng & sẵn sàng\" ở thẻ Lệnh điều phối." : "Chờ lịch hẹn được liên kết với chuyến này.";
+    if (key === "arrive") {
+      if (!booking) return "Chờ lịch hẹn được liên kết với chuyến này.";
+      return booking.coordination?.canArrive ? `Khi xe đã đến khu vực chờ, chọn “${ARRIVAL_ACTION_LABEL}”.` : undefined;
+    }
     if (key === "call") {
-      if (dispatch?.status === "called") return `Điều độ đã gọi bạn. Nhận lệnh trước ${time(dispatch.callExpiresAt) || "hạn phản hồi"}.`;
-      if (dispatch?.status === "arrived") return "Bấm \"Tôi đã sẵn sàng\" khi bạn có thể vào cổng.";
-      if (dispatch?.status === "ready") return "Đang chờ điều độ gọi. Bãi còn chỗ thì hệ thống tự gọi bạn.";
-      return "Chờ điều độ gọi vào cổng.";
+      if (dispatch?.status === "called") return `Xác nhận lệnh vào cổng trước ${time(dispatch.callExpiresAt) || "hạn phản hồi"}.`;
+      if (dispatch?.status === "arrived") return "Xác nhận sẵn sàng khi xe có thể vào cổng.";
+      return "Chờ lệnh vào cổng từ điều độ.";
     }
     if (key === "gatein") return entry?.validUntil ? `Qua cổng trước ${time(entry.validUntil)}. Cổng ghi nhận khi xe đi qua.` : "Cổng tự ghi nhận khi xe đi qua.";
     if (key === "yard") return "Làm theo bản đồ bãi để đến đúng điểm.";
@@ -118,9 +121,9 @@ export function dispatchBadge(trip: TripLike, booking?: DriverBooking | null): {
   const dispatch = booking.dispatch && booking.dispatch.status !== "withdrawn" ? booking.dispatch : null;
   if (order >= STATUS_ORDER["Gate In"]) return { label: "Đã vào cảng", color: "#15803d" };
   if (booking.gateEntryOrder?.status === "active" || dispatch?.action === "gate_admitted") return { label: "Được phép vào cổng", color: "#15803d" };
-  if (dispatch?.status === "called") return { label: "Điều độ đang gọi bạn", color: "#c2410c" };
-  if (dispatch?.status === "acknowledged") return { label: "Đã nhận lệnh gọi", color: "#0f766e" };
-  if (dispatch?.status === "ready") return { label: "Chờ điều độ gọi", color: "#2563eb" };
-  if (dispatch?.status === "arrived") return { label: "Đã đến cổng · chưa sẵn sàng", color: "#a16207" };
+  if (dispatch?.status === "called") return { label: bookingDispatchLabel(dispatch), color: "#c2410c" };
+  if (dispatch?.status === "acknowledged") return { label: bookingDispatchLabel(dispatch), color: "#0f766e" };
+  if (dispatch?.status === "ready") return { label: bookingDispatchLabel(dispatch), color: "#2563eb" };
+  if (dispatch?.status === "arrived") return { label: bookingDispatchLabel(dispatch), color: "#a16207" };
   return { label: "Chưa báo đến cổng", color: "#64748b" };
 }
