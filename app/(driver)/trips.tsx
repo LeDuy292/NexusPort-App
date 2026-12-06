@@ -286,7 +286,7 @@ export default function TripsList() {
               color: "#64748b",
               icon: "information-outline",
             };
-            const isActive = !["Completed", "Cancelled"].includes(trip.status);
+            const isActive = !["Completed", "Gate Out Completed", "Vehicle Returned", "Cancelled"].includes(trip.status);
             const booking = bookings.find((b) => b.id === trip.bookingId) || null;
             const flow = buildTripFlow(trip, booking);
             const dispatch = dispatchBadge(trip, booking);
