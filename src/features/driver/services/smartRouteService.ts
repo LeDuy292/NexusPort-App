@@ -107,7 +107,6 @@ export interface SmartRoute {
     gateOutAt: string | null;
     currentNodeId: string | null;
     canArrive: boolean;
-    canConfirmContainer: boolean;
     exitGateCode: string | null;
   };
 }
@@ -150,24 +149,6 @@ export function arriveAtDestination(route: SmartRoute): Promise<SmartRoute> {
         bookingId: route.bookingId,
         action: "arrive",
         currentNodeId: route.navigation?.destinationNode?.id,
-      }),
-    },
-  );
-}
-
-export function confirmYardContainer(
-  route: SmartRoute,
-  condition: "OK" | "DAMAGED" | "ISSUE",
-  notes?: string,
-): Promise<SmartRoute> {
-  return request(
-    `/drivers/me/routes/${encodeURIComponent(route.containerId)}/confirm-container`,
-    {
-      method: "POST",
-      body: JSON.stringify({
-        bookingId: route.bookingId,
-        condition,
-        ...(notes?.trim() ? { notes: notes.trim() } : {}),
       }),
     },
   );

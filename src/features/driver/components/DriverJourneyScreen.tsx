@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Modal, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../../auth/AuthProvider';
@@ -7,9 +7,9 @@ import { useBookings } from '../../bookings/BookingProvider';
 import { BookingFeedState, ui } from '../../bookings/components/BookingUI';
 import { DriverArrivalCard } from '../../bookings/components/DriverArrivalCard';
 import { bookingTime, bookingTypeLabel } from '../../bookings/bookingPresentation';
-import { JOURNEY_STAGES, bookingJourneyNotice, containerProgress, currentJourneyStage, journeyStageState, stageTimestamp, type JourneyStage } from '../journeyPresentation';
+import { JOURNEY_STAGES, bookingJourneyNotice, currentJourneyStage, journeyStageState, stageTimestamp, type JourneyStage } from '../journeyPresentation';
 import { useDriverJourney } from '../useDriverJourney';
-import { arriveAtDestination, confirmYardContainer } from '../services/smartRouteService';
+import { arriveAtDestination } from '../services/smartRouteService';
 import { YardRouteMap } from './YardRouteMap';
 
 export default function DriverJourneyScreen() {
@@ -19,9 +19,7 @@ export default function DriverJourneyScreen() {
   const [bookingId, setBookingId] = useState(params.bookingId || '');
   const [containerId, setContainerId] = useState(params.containerId || '');
   const [viewStage, setViewStage] = useState<JourneyStage | null>(null);
-  const [modal, setModal] = useState<'details' | 'confirm' | 'arrive' | 'map' | null>(null);
-  const [condition, setCondition] = useState<'OK' | 'DAMAGED' | 'ISSUE'>('OK');
-  const [notes, setNotes] = useState('');
+  const [modal, setModal] = useState<'details' | 'arrive' | 'map' | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [acting, setActing] = useState(false);
   const actionPending = useRef(false);
@@ -33,7 +31,6 @@ export default function DriverJourneyScreen() {
   const route = journey.route;
   const progress = route?.journey;
   const notice = booking ? bookingJourneyNotice(booking) : null;
-  const containers = booking ? containerProgress(booking, journey.routes) : null;
   const current = currentJourneyStage(booking, route);
   const selected = viewStage || current;
   const step = JOURNEY_STAGES.find(item => item.id === selected)!;
@@ -65,17 +62,15 @@ export default function DriverJourneyScreen() {
     timeline.current?.scrollTo({ x: Math.max(0, (currentIndex - 1) * 96), animated: true });
   }, [current, currentIndex]);
   useEffect(() => {
-    if (!acting && ((modal === 'arrive' && !progress?.canArrive) || (modal === 'confirm' && !progress?.canConfirmContainer))) setModal(null);
-  }, [modal, acting, progress?.canArrive, progress?.canConfirmContainer]);
+    if (!acting && modal === 'arrive' && !progress?.canArrive) setModal(null);
+  }, [modal, acting, progress?.canArrive]);
 
-  const execute = async (action: 'arrive' | 'confirm') => {
-    if (!route || !fresh || !isCurrent || actionPending.current) return;
-    if (action === 'arrive' && !progress?.canArrive || action === 'confirm' && !progress?.canConfirmContainer) return;
-    if (action === 'confirm' && condition !== 'OK' && !notes.trim()) return;
+  const execute = async () => {
+    if (!route || !fresh || !isCurrent || actionPending.current || !progress?.canArrive) return;
     actionPending.current = true; setActing(true); setActionError(null);
     try {
-      await journey.mutate(() => action === 'arrive' ? arriveAtDestination(route) : confirmYardContainer(route, condition, notes));
-      setModal(null); setNotes('');
+      await journey.mutate(() => arriveAtDestination(route));
+      setModal(null);
       await reloadBookings();
     } catch (err) { setActionError(err instanceof Error ? err.message : 'Chưa cập nhật được. Thử lại.'); }
     finally { actionPending.current = false; setActing(false); }
@@ -115,10 +110,9 @@ export default function DriverJourneyScreen() {
         </View>
         {notice && <View style={styles.note}><Text style={ui.text}>{notice}</Text></View>}
         {!notice && <>
-        {booking.containers.length > 1 && <View style={{ gap: 8 }}><Text style={ui.muted}>Container đang theo dõi · {!journey.loading && !journey.error ? `${containers?.confirmed} / ${containers?.total} đã xác nhận` : `${booking.containers.length} container trong booking`}</Text><ScrollView horizontal contentContainerStyle={{ gap: 8 }}>{booking.containers.map(item => {
-          const confirmed = journey.routes.some(route => route.bookingId === booking.id && route.containerId === item.id && route.journey?.containerConfirmedAt);
-          return <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityState={{ selected: item.id === container?.id }} disabled={acting} onPress={() => setContainerId(item.id)} style={[styles.chip, item.id === container?.id && styles.selectedChip]}><Text style={ui.text}>{confirmed ? '✓ ' : ''}{item.containerNo}</Text></TouchableOpacity>;
-        })}</ScrollView></View>}
+        {booking.containers.length > 1 && <View style={{ gap: 8 }}><Text style={ui.muted}>Container đang theo dõi · {booking.containers.length} container trong booking</Text><ScrollView horizontal contentContainerStyle={{ gap: 8 }}>{booking.containers.map(item => (
+          <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityState={{ selected: item.id === container?.id }} disabled={acting} onPress={() => setContainerId(item.id)} style={[styles.chip, item.id === container?.id && styles.selectedChip]}><Text style={ui.text}>{item.containerNo}</Text></TouchableOpacity>
+        ))}</ScrollView></View>}
         <View style={ui.row}><Text style={ui.title}>Các chặng hành trình</Text><Text style={ui.muted}>{notice ? 'Chưa bắt đầu' : current === 'completed' ? 'Đã hoàn tất' : `${currentIndex + 1} / ${JOURNEY_STAGES.length}`}</Text></View>
         <ScrollView ref={timeline} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 4 }}>
           {JOURNEY_STAGES.map((item, index) => {
@@ -149,16 +143,14 @@ export default function DriverJourneyScreen() {
           </>}
           {isCurrent && selected === 'handover' && <>
             <Text style={ui.text}>Vị trí: {target || route?.navigation?.origin?.label || 'Điểm giao nhận được phân công'}</Text>
-            <Text style={ui.text}>{progress?.containerConfirmedAt ? 'Đã xác nhận container này. Chọn container còn lại của booking để tiếp tục; chỉ ra cổng khi tất cả đã hoàn tất.' : progress?.canConfirmContainer ? 'Nhân viên bãi đã xử lý xong. Kiểm tra container và xác nhận kết quả giao nhận.' : 'Chờ nhân viên bãi hoàn tất lệnh xử lý. Nút xác nhận sẽ tự mở khi có kết quả.'}</Text>
-            {progress?.containerConfirmedAt && containers?.next && containers.next.id !== container?.id && button(`Tiếp tục ${containers.next.containerNo}`, () => setContainerId(containers.next!.id), !fresh)}
-            {progress?.canConfirmContainer && button(`Kiểm tra & xác nhận ${bookingTypeLabel(booking.bookingType).toLowerCase()}`, () => { setCondition('OK'); setModal('confirm'); }, !fresh)}
+            <Text style={ui.text}>Chờ nhân viên bãi hoàn tất lệnh xử lý. Bạn không cần xác nhận thêm; khi bãi xong, ứng dụng sẽ chỉ đường ra cổng.</Text>
           </>}
-          {isCurrent && selected === 'to_exit' && <View style={styles.note}><Text style={ui.text}>Đã hoàn tất giao nhận các container của booking. Theo tuyến trên bản đồ đến {progress?.exitGateCode || 'GATE-02'}.</Text></View>}
+          {isCurrent && selected === 'to_exit' && <View style={styles.note}><Text style={ui.text}>Bãi đã hoàn tất giao nhận các container của booking. Theo tuyến trên bản đồ đến {progress?.exitGateCode || 'GATE-02'}.</Text></View>}
           {isCurrent && selected === 'gate_out' && <Text style={ui.text}>Đang ở mốc cổng ra. Chờ hệ thống kiểm tra và ghi nhận xe qua cổng. Hoàn thành sẽ tự cập nhật.</Text>}
           {selected === 'completed' && isCurrent && <Text style={{ color: '#1d6c56', lineHeight: 22 }}>Đã hoàn tất giao / nhận hàng và rời cảng. Chạm các chặng phía trên để xem lại.</Text>}
           {actionError && <Text accessibilityRole="alert" style={styles.error}>{actionError}</Text>}
         </View>
-        {(journey.error || feedError) && <View accessibilityRole="alert" style={[ui.card, { backgroundColor: '#fff7ed' }]}><Text style={styles.error}>{journey.error || feedError}</Text><Text style={ui.text}>Thông tin hành trình có thể chưa mới. Xác nhận đến điểm và giao nhận được tạm khóa cho đến khi cập nhật thành công.</Text><TouchableOpacity onPress={() => void refresh()}><Text style={styles.link}>Cập nhật lại</Text></TouchableOpacity></View>}
+        {(journey.error || feedError) && <View accessibilityRole="alert" style={[ui.card, { backgroundColor: '#fff7ed' }]}><Text style={styles.error}>{journey.error || feedError}</Text><Text style={ui.text}>Thông tin hành trình có thể chưa mới. Xác nhận đến điểm được tạm khóa cho đến khi cập nhật thành công.</Text><TouchableOpacity onPress={() => void refresh()}><Text style={styles.link}>Cập nhật lại</Text></TouchableOpacity></View>}
         {journey.loading && !journey.error && <ActivityIndicator color="#1d6c56" />}
         <View style={ui.row}><View><Text style={ui.title}>Sơ đồ cảng 2D</Text><Text style={ui.muted}>Vị trí theo mốc được hệ thống xác nhận</Text></View><TouchableOpacity accessibilityLabel="Mở rộng bản đồ" onPress={() => setModal('map')} style={styles.iconButton}><Ionicons name="expand-outline" size={20} color="#172b3a" /></TouchableOpacity></View>
         {map}
@@ -170,29 +162,9 @@ export default function DriverJourneyScreen() {
     </ScrollView>
     <Modal visible={!!modal} transparent animationType="slide" onRequestClose={() => { if (!acting) setModal(null); }}>
       <View style={styles.backdrop}><View accessibilityViewIsModal style={styles.sheet}>
-        <View style={ui.row}><Text style={ui.title}>{modal === 'confirm' ? 'Kiểm tra giao nhận container & EIR' : modal === 'arrive' ? 'Xác nhận đã đến' : modal === 'map' ? 'Sơ đồ cảng hiện tại' : step.title}</Text><TouchableOpacity accessibilityLabel="Đóng chi tiết" disabled={acting} onPress={() => setModal(null)} style={styles.iconButton}><Ionicons name="close" size={24} color="#172b3a" /></TouchableOpacity></View>
+        <View style={ui.row}><Text style={ui.title}>{modal === 'arrive' ? 'Xác nhận đã đến' : modal === 'map' ? 'Sơ đồ cảng hiện tại' : step.title}</Text><TouchableOpacity accessibilityLabel="Đóng chi tiết" disabled={acting} onPress={() => setModal(null)} style={styles.iconButton}><Ionicons name="close" size={24} color="#172b3a" /></TouchableOpacity></View>
         <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
-          {modal === 'map' ? map : modal === 'details' ? <><Text style={ui.text}>{step.description}</Text><Text style={ui.text}>Booking: {booking?.bookingCode}</Text><Text style={ui.text}>Xe: {booking?.truckPlate || 'Chưa gán'}</Text><Text style={ui.text}>Container: {container?.containerNo || 'Chưa gán'}</Text><Text style={ui.text}>Điểm đến hiện tại: {target || 'Chưa có'}</Text><Text style={ui.muted}>Thời điểm hoàn tất chặng: {bookingTime(selectedTime)}</Text></> : modal === 'arrive' ? <><Text style={ui.text}>Xe đã dừng đúng tại {target || route?.navigation?.destinationNode?.label}? Chỉ xác nhận khi bạn đã tới điểm giao nhận.</Text>{button('Đúng vị trí · xác nhận đã đến', () => void execute('arrive'), !fresh)}</> : <>
-            <Text style={styles.bookingCode}>{container?.containerNo}</Text>
-            <Text style={ui.text}>Số chì: {container?.sealNumber || 'Chưa khai báo'} · {container?.containerType || 'Container'}</Text>
-            <Text style={[ui.muted, { marginTop: -4 }]}>Khai báo tình trạng container khi nhân viên bãi hoàn tất hạ/bốc hàng:</Text>
-            {([['OK', 'Đúng container · nguyên vẹn'], ['DAMAGED', 'Có hư hỏng'], ['ISSUE', 'Có vấn đề khác']] as const).map(([value, label]) => <TouchableOpacity key={value} disabled={acting} onPress={() => setCondition(value)} style={[styles.chip, value === condition && styles.selectedChip]}><Text style={ui.text}>{value === condition ? '●' : '○'} {label}</Text></TouchableOpacity>)}
-            {condition !== 'OK' && (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 4 }}>
-                {['Móp vỏ/thùng', 'Rách/đứt seal', 'Thủng nóc', 'Khóa cửa kẹt/hỏng', 'Biến dạng kết cấu'].map((tag) => (
-                  <TouchableOpacity
-                    key={tag}
-                    onPress={() => setNotes((prev) => prev ? `${prev}, ${tag}` : tag)}
-                    style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: '#fee2e2', borderWidth: 1, borderColor: '#fca5a5' }}
-                  >
-                    <Text style={{ fontSize: 11, color: '#b91c1c', fontWeight: '600' }}>+ {tag}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-            <TextInput accessibilityLabel="Ghi chú tình trạng container" editable={!acting} multiline maxLength={1000} placeholder="Ghi chú tình trạng vỏ, seal (bắt buộc nếu có vấn đề)..." placeholderTextColor="#64748b" value={notes} onChangeText={setNotes} style={styles.input} />
-            {button('Xác nhận giao / nhận container & ký EIR', () => void execute('confirm'), !fresh || condition !== 'OK' && !notes.trim())}
-          </>}
+          {modal === 'map' ? map : modal === 'details' ? <><Text style={ui.text}>{step.description}</Text><Text style={ui.text}>Booking: {booking?.bookingCode}</Text><Text style={ui.text}>Xe: {booking?.truckPlate || 'Chưa gán'}</Text><Text style={ui.text}>Container: {container?.containerNo || 'Chưa gán'}</Text><Text style={ui.text}>Điểm đến hiện tại: {target || 'Chưa có'}</Text><Text style={ui.muted}>Thời điểm hoàn tất chặng: {bookingTime(selectedTime)}</Text></> : modal === 'arrive' ? <><Text style={ui.text}>Xe đã dừng đúng tại {target || route?.navigation?.destinationNode?.label}? Chỉ xác nhận khi bạn đã tới điểm giao nhận.</Text>{button('Đúng vị trí · xác nhận đã đến', () => void execute(), !fresh)}</> : null}
           {actionError && <Text accessibilityRole="alert" style={styles.error}>{actionError}</Text>}
         </ScrollView>
       </View></View>
