@@ -6,7 +6,6 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  Platform,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -15,7 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useBookings } from "../../src/features/bookings/BookingProvider";
 import { DriverArrivalCard } from "../../src/features/bookings/components/DriverArrivalCard";
 import { STATUS_CONFIG, buildTripFlow, isBeforeGateIn } from "../../src/features/driver/tripFlow";
-import { getTransportOrderDetail, returnVehicle, type TripDetail } from "../../src/features/driver/services/tripService";
+import { getTransportOrderDetail, type TripDetail } from "../../src/features/driver/services/tripService";
 
 function formatDateTime(iso?: string) {
   if (!iso) return null;
@@ -31,7 +30,6 @@ export default function TripDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [trip, setTrip] = useState<TripDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState(false);
   const bookings = useBookings().feed?.bookings ?? [];
 
   const load = useCallback(async () => {
@@ -50,20 +48,6 @@ export default function TripDetailScreen() {
   const bookingStatus = booking?.status;
   useEffect(() => { void load(); }, [load, bookingStatus]);
 
-  const finishTrip = async () => {
-    if (!trip) return;
-    setActionLoading(true);
-    try {
-      await returnVehicle(trip.id);
-      await load();
-      Alert.alert("Thành công", "Đã xác nhận trả xe và hoàn thành chuyến.");
-    } catch (err: any) {
-      Alert.alert("Không thể thực hiện", err.message || "Có lỗi xảy ra.");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: "#f4f6f8", alignItems: "center", justifyContent: "center" }}>
@@ -81,8 +65,7 @@ export default function TripDetailScreen() {
   }
 
   const cfg = STATUS_CONFIG[trip.status] ?? { label: trip.status, color: "#64748b", icon: "information-outline" };
-  const isDone = trip.status === "Completed" || trip.status === "Cancelled";
-  const canFinish = trip.status === "Gate Out Completed";
+  const isDone = ["Completed", "Gate Out Completed", "Vehicle Returned", "Cancelled"].includes(trip.status);
   const flow = buildTripFlow(trip, booking);
   const history = trip.history?.filter((entry) => !isBeforeGateIn(entry.toStatus)) ?? [];
 
@@ -141,7 +124,7 @@ export default function TripDetailScreen() {
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 110 }}
+        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
       >
         {/* Lệnh điều phối xe (khớp với bảng điều phối bên điều độ) */}
@@ -307,57 +290,6 @@ export default function TripDetailScreen() {
         )}
       </ScrollView>
 
-      {/* Action button — cố định ở dưới */}
-      {canFinish && (
-        <View
-          style={{
-            position: "absolute",
-            bottom: 0,
-            left: 0,
-            right: 0,
-            padding: 16,
-            paddingBottom: Math.max(Platform.OS === "ios" ? 34 : 16, 16),
-            backgroundColor: "#ffffff",
-            borderTopWidth: 1,
-            borderTopColor: "#e2e8f0",
-            shadowColor: "#0f172a",
-            shadowOffset: { width: 0, height: -3 },
-            shadowOpacity: 0.06,
-            shadowRadius: 10,
-            elevation: 8,
-          }}
-        >
-          <TouchableOpacity
-            onPress={() => void finishTrip()}
-            disabled={actionLoading}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 10,
-              paddingVertical: 15,
-              borderRadius: 16,
-              backgroundColor: actionLoading ? "#cbd5e1" : "#15803d",
-              shadowColor: "#15803d",
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.25,
-              shadowRadius: 8,
-              elevation: 4,
-            }}
-          >
-            {actionLoading ? (
-              <ActivityIndicator size="small" color="#ffffff" />
-            ) : (
-              <>
-                <MaterialCommunityIcons name="truck-check-outline" size={20} color="#ffffff" />
-                <Text style={{ color: "#ffffff", fontWeight: "800", fontSize: 15 }}>
-                  Xác nhận trả xe & Hoàn thành
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
-        </View>
-      )}
 
     </View>
   );

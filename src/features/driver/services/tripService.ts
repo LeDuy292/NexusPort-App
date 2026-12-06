@@ -30,7 +30,6 @@ export interface TripTimeline {
   arrivedAtYard?: string;
   containerDelivered?: string;
   gateOut?: string;
-  vehicleReturned?: string;
   completed?: string;
 }
 
@@ -173,11 +172,6 @@ export async function deliverContainer(id: string, data: DeliveryData): Promise<
 
 export async function gateOut(id: string, note?: string): Promise<Trip> {
   const res = await apiFetch(`/api/driver/trips/${id}/gate-out`, { method: "PATCH", body: JSON.stringify({ note }) });
-  return res.data.trip;
-}
-
-export async function returnVehicle(id: string, note?: string): Promise<Trip> {
-  const res = await apiFetch(`/api/driver/trips/${id}/return-vehicle`, { method: "PATCH", body: JSON.stringify({ note }) });
   return res.data.trip;
 }
 

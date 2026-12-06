@@ -17,8 +17,8 @@ export const STATUS_CONFIG: Record<string, { label: string; color: string; icon:
   "In Transit": { label: "Đang di chuyển trong cảng", color: "#ff682c", icon: "truck-fast" },
   "Arrived at Yard": { label: "Đã đến bãi", color: "#15803d", icon: "map-marker-check" },
   "Container Delivered": { label: "Đã giao nhận container", color: "#15803d", icon: "package-variant-closed-check" },
-  "Gate Out Completed": { label: "Đã qua cổng ra", color: "#15803d", icon: "boom-gate-outline" },
-  "Vehicle Returned": { label: "Đã trả xe", color: "#15803d", icon: "truck-check-outline" },
+  "Gate Out Completed": { label: "Hoàn thành · đã ra cổng", color: "#15803d", icon: "boom-gate-outline" },
+  "Vehicle Returned": { label: "Hoàn thành · đã ra cổng", color: "#15803d", icon: "truck-check-outline" },
   Completed: { label: "Hoàn thành", color: "#15803d", icon: "check-circle" },
   Cancelled: { label: "Đã hủy", color: "#b91c1c", icon: "close-circle" },
 };
@@ -63,7 +63,6 @@ export function buildTripFlow(trip: TripLike, booking?: DriverBooking | null): {
     yard: order >= STATUS_ORDER["Arrived at Yard"],
     handover: order >= STATUS_ORDER["Container Delivered"],
     gateout: order >= STATUS_ORDER["Gate Out Completed"],
-    finish: order >= STATUS_ORDER.Completed,
   };
   const defs: { phase: string; key: string; label: string; actor: string; at?: string | null }[] = [
     { phase: "Vào cổng · Điều độ & cổng", key: "arrive", label: "Báo đã đến cổng", actor: "Tài xế", at: dispatch?.arrivedAt },
@@ -71,8 +70,7 @@ export function buildTripFlow(trip: TripLike, booking?: DriverBooking | null): {
     { phase: "Vào cổng · Điều độ & cổng", key: "gatein", label: "Qua cổng vào (Gate In)", actor: "Cổng", at: t.gateIn },
     { phase: "Trong cảng · Nhân viên bãi", key: "yard", label: "Đến điểm giao nhận / bãi", actor: "Tài xế", at: t.arrivedAtYard },
     { phase: "Trong cảng · Nhân viên bãi", key: "handover", label: isPickup ? "Nhận container tại bãi" : "Giao container tại bãi", actor: "Nhân viên bãi", at: t.containerDelivered },
-    { phase: "Ra cảng", key: "gateout", label: "Qua cổng ra (Gate Out)", actor: "Cổng", at: t.gateOut },
-    { phase: "Ra cảng", key: "finish", label: "Trả xe & hoàn thành", actor: "Tài xế", at: t.completed },
+    { phase: "Ra cảng", key: "gateout", label: "Qua cổng ra (Gate Out) · Hoàn thành", actor: "Cổng", at: t.gateOut || t.completed },
   ];
 
   const cancelled = trip.status === "Cancelled";
@@ -91,7 +89,6 @@ export function buildTripFlow(trip: TripLike, booking?: DriverBooking | null): {
     if (key === "yard") return "Làm theo bản đồ bãi để đến đúng điểm.";
     if (key === "handover") return isPickup ? "Nhân viên bãi giao container cho bạn." : "Nhân viên bãi nhận container của bạn.";
     if (key === "gateout") return "Ra cổng ra, camera đối soát biển số.";
-    if (key === "finish") return "Bấm \"Xác nhận trả xe & Hoàn thành\" ở cuối màn hình.";
     return undefined;
   };
 
@@ -113,7 +110,7 @@ export function buildTripFlow(trip: TripLike, booking?: DriverBooking | null): {
 
 /** Nhãn ngắn trên thẻ chuyến: trạng thái lệnh điều phối của lịch hẹn. */
 export function dispatchBadge(trip: TripLike, booking?: DriverBooking | null): { label: string; color: string } | null {
-  if (!booking || ["Completed", "Cancelled"].includes(trip.status)) return null;
+  if (!booking || ["Completed", "Gate Out Completed", "Vehicle Returned", "Cancelled"].includes(trip.status)) return null;
   const order = STATUS_ORDER[trip.status] ?? 0;
   const dispatch = booking.dispatch && booking.dispatch.status !== "withdrawn" ? booking.dispatch : null;
   if (order >= STATUS_ORDER["Gate In"]) return { label: "Đã vào cảng", color: "#15803d" };
