@@ -102,7 +102,7 @@ test("new and legacy pre-entry trips begin at arrival for both booking types", (
       assert.equal(flow.current.key, "arrive");
       assert.equal(dispatchBadge(trip, booking).label, "Chưa báo đến cổng");
       const stepKeys = Array.from(flow.phases.flatMap(phase => phase.steps.map(step => step.key)));
-      assert.deepEqual(stepKeys, ["arrive", "call", "gatein", "yard", "handover", "gateout", "finish"]);
+      assert.deepEqual(stepKeys, ["arrive", "call", "gatein", "yard", "handover", "gateout"]);
     }
   }
 });
@@ -169,23 +169,31 @@ test("deliverContainer records seal, condition, and recipient for e-EIR", async 
   assert.equal(result.sealNo, "SEAL-998877");
 });
 
-test("gateOut and returnVehicle complete the full trip lifecycle", async () => {
-  const gateOutTrip = { ...mockTrip, status: "Gate Out Completed" };
-  const completedTrip = { ...mockTrip, status: "Completed" };
-  const harness = createHarness(async (url) => {
-    if (url.includes("/gate-out")) {
-      return new Response(JSON.stringify({ success: true, data: { trip: gateOutTrip } }), { status: 200 });
-    }
-    return new Response(JSON.stringify({ success: true, data: { trip: completedTrip } }), { status: 200 });
-  });
+test("Gate Out ends the journey without any post-port action", async () => {
+  const completedTrip = { ...mockTrip, status: "Completed", nextStep: null };
+  const harness = createHarness(async () => new Response(JSON.stringify({ success: true, data: { trip: completedTrip } }), { status: 200 }));
   harness.values.set("user", JSON.stringify(user));
-
   const service = harness.load("src/features/driver/services/tripService.ts");
-  const gateOutRes = await service.gateOut("trip-uuid-101");
-  assert.equal(gateOutRes.status, "Gate Out Completed");
+  const result = await service.gateOut("trip-uuid-101");
+  assert.equal(result.status, "Completed");
+  assert.equal(result.nextStep, null);
+  assert.equal(harness.requests.length, 1);
+  assert.match(harness.requests[0].url, /\/gate-out$/);
+  assert.equal(service.returnVehicle, undefined);
+});
 
-  const returnRes = await service.returnVehicle("trip-uuid-101", "Đã trả đầu kéo về bãi đỗ");
-  assert.equal(returnRes.status, "Completed");
+test("completed and legacy post-exit trips have no remaining step or entry badge", () => {
+  const { buildTripFlow, dispatchBadge } = createHarness().load("src/features/driver/tripFlow.ts");
+  for (const status of ["Gate Out Completed", "Vehicle Returned", "Completed"]) {
+    const trip = { ...mockTrip, status };
+    const flow = buildTripFlow(trip);
+    assert.equal(flow.current, null);
+    const steps = flow.phases.flatMap(p => p.steps);
+    assert.equal(steps.length, 6);
+    assert(steps.every(s => s.state === "done"));
+    assert.equal(steps.at(-1).key, "gateout");
+    assert.equal(dispatchBadge(trip, { status: "completed" }), null);
+  }
 });
 
 test("getYardNavigation returns internal routing coordinates and navigation flags", async () => {

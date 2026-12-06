@@ -111,7 +111,7 @@ export default function DriverJourneyScreen() {
           <View style={ui.row}><Text style={styles.eyebrow}>{bookingTypeLabel(booking.bookingType).toUpperCase()}</Text><TouchableOpacity onPress={() => router.push({ pathname: '/(driver)/booking-detail', params: { id: booking.id } })}><Text style={styles.link}>Xem booking ↗</Text></TouchableOpacity></View>
           <Text style={styles.bookingCode}>{booking.bookingCode}</Text>
           <Text style={ui.text}>{booking.truckPlate || 'Chưa gán xe'} · {container?.containerNo || 'Chưa có container'}</Text>
-          {progress?.vehicleDwell && <VehicleDwellStatus key={route?.gateTransactionId} visit={progress.vehicleDwell} />}
+          {!booking?.administrativelyCompletedAt && progress?.vehicleDwell && <VehicleDwellStatus key={route?.gateTransactionId} visit={progress.vehicleDwell} />}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: journey.error || feedError ? '#b45309' : '#1d6c56' }} /><Text style={ui.muted}>{journey.error || feedError ? 'Chưa xác nhận lại kết nối' : journey.connected ? 'Đang đồng bộ sự kiện' : 'Tự kiểm tra mỗi 15 giây'}{journey.updatedAt ? ` · ${new Date(journey.updatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}</Text></View>
         </View>
         {notice && <View style={styles.note}><Text style={ui.text}>{notice}</Text></View>}
@@ -153,7 +153,7 @@ export default function DriverJourneyScreen() {
           </>}
           {isCurrent && selected === 'to_exit' && <View style={styles.note}><Text style={ui.text}>Bãi đã hoàn tất giao nhận các container của booking. Theo tuyến trên bản đồ đến {progress?.exitGateCode || 'GATE-02'}.</Text></View>}
           {isCurrent && selected === 'gate_out' && <Text style={ui.text}>Đang ở mốc cổng ra. Chờ hệ thống kiểm tra và ghi nhận xe qua cổng. Hoàn thành sẽ tự cập nhật.</Text>}
-          {selected === 'completed' && isCurrent && <Text style={{ color: '#1d6c56', lineHeight: 22 }}>Đã hoàn tất giao / nhận hàng và rời cảng. Chạm các chặng phía trên để xem lại.</Text>}
+          {selected === 'completed' && isCurrent && <Text style={{ color: '#1d6c56', lineHeight: 22 }}>{booking?.administrativelyCompletedAt ? 'Luồng đã được đóng thủ công. Bạn không cần thực hiện thêm thao tác giao nhận hoặc qua cổng cho booking này.' : 'Đã hoàn tất giao / nhận hàng và rời cảng. Chạm các chặng phía trên để xem lại.'}</Text>}
           {actionError && <Text accessibilityRole="alert" style={styles.error}>{actionError}</Text>}
         </View>
         {(journey.error || feedError) && <View accessibilityRole="alert" style={[ui.card, { backgroundColor: '#fff7ed' }]}><Text style={styles.error}>{journey.error || feedError}</Text><Text style={ui.text}>Thông tin hành trình có thể chưa mới. Xác nhận đến điểm được tạm khóa cho đến khi cập nhật thành công.</Text><TouchableOpacity onPress={() => void refresh()}><Text style={styles.link}>Cập nhật lại</Text></TouchableOpacity></View>}

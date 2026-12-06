@@ -22,7 +22,7 @@ test('inside drivers never receive readiness actions while route details are tem
 test('arrival, handover, exit road and completion use server evidence', () => {
   const { currentJourneyStage } = model();
   assert.equal(currentJourneyStage(booking(), route('at_yard')), 'handover');
-  assert.equal(currentJourneyStage(booking(), route('ready_for_gate_out', { exitGateCode: 'GATE-02' })), 'to_exit');
+  assert.equal(currentJourneyStage(booking(), route('ready_for_gate_out', { exitGateCode: 'GATE-02' })), 'gate_out');
   assert.equal(currentJourneyStage(booking(), { ...route('ready_for_gate_out', { exitGateCode: 'GATE-02' }), navigation: { origin: { gateCode: 'GATE-02' } } }), 'gate_out');
   assert.equal(currentJourneyStage(booking(), route('exited', { gateOutAt: '2026-10-18T03:00:00Z' })), 'completed', 'the gate exit completes the journey without any driver confirmation');
 });
@@ -88,3 +88,13 @@ test('an available map never hides a failed canonical journey request', async ()
   assert.equal(result.route, null);
   assert.equal(result.map.version, 'approved');
 });
+
+test('administrative closure ends a stale journey without inventing physical handover or gate timestamps',()=>{
+ const {currentJourneyStage,stageTimestamp}=model();
+ const closed={...booking('completed','consumed'),administrativelyCompletedAt:'2026-12-07T00:00:00Z'};
+ assert.equal(currentJourneyStage(closed,route('at_yard')),'completed');
+ assert.equal(currentJourneyStage(closed,null),'completed');
+ assert.equal(stageTimestamp('completed',closed,null),closed.administrativelyCompletedAt);
+ assert.equal(stageTimestamp('gate_out',closed,null),null);
+});
+
