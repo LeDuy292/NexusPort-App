@@ -10,6 +10,7 @@ export interface BookingContainer {
 }
 
 export interface DriverBooking {
+  administrativelyCompletedAt?: string | null;
   id: string;
   bookingCode: string;
   bookingType: string;

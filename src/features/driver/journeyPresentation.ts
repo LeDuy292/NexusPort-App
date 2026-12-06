@@ -12,6 +12,7 @@ export const JOURNEY_STAGES: { id: JourneyStage; title: string; icon: string; de
 ];
 
 export function currentJourneyStage(booking?: DriverBooking | null, route?: SmartRoute | null): JourneyStage {
+  if (booking?.administrativelyCompletedAt) return 'completed';
   const journey = route?.journey;
   // Hoàn thành khi cổng ghi nhận xe ra: booking tự hoàn tất lúc này, tài xế không phải xác nhận thêm.
   if (journey?.gateOutAt || journey?.phase === 'exited') return 'completed';
@@ -26,6 +27,7 @@ export function currentJourneyStage(booking?: DriverBooking | null, route?: Smar
 }
 
 export function stageTimestamp(stage: JourneyStage, booking?: DriverBooking | null, route?: SmartRoute | null): string | null {
+  if (stage === 'completed' && booking?.administrativelyCompletedAt) return booking.administrativelyCompletedAt;
   const journey = route?.journey;
   return ({ ready: booking?.dispatch?.readyAt, gate_in: journey?.gateInAt,
     to_yard: journey?.arrivedAt, handover: undefined,
