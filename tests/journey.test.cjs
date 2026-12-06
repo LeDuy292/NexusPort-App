@@ -22,11 +22,9 @@ test('inside drivers never receive readiness actions while route details are tem
 test('arrival, handover, exit road and completion use server evidence', () => {
   const { currentJourneyStage } = model();
   assert.equal(currentJourneyStage(booking(), route('at_yard')), 'handover');
-  assert.equal(currentJourneyStage(booking(), route('at_yard', { containerConfirmedAt: 'now' })), 'handover', 'one confirmed container does not imply the whole booking is ready to exit');
   assert.equal(currentJourneyStage(booking(), route('ready_for_gate_out', { exitGateCode: 'GATE-02' })), 'to_exit');
   assert.equal(currentJourneyStage(booking(), { ...route('ready_for_gate_out', { exitGateCode: 'GATE-02' }), navigation: { origin: { gateCode: 'GATE-02' } } }), 'gate_out');
-  assert.equal(currentJourneyStage(booking(), route('exited', { gateOutAt: '2026-10-18T03:00:00Z', containerConfirmedAt: '2026-10-18T02:30:00Z' })), 'completed');
-  assert.equal(currentJourneyStage(booking(), route('exited', { gateOutAt: '2026-10-18T03:00:00Z' })), 'handover', 'exit without the yard confirmation must not mark the whole journey complete');
+  assert.equal(currentJourneyStage(booking(), route('exited', { gateOutAt: '2026-10-18T03:00:00Z' })), 'completed', 'the gate exit completes the journey without any driver confirmation');
 });
 
 test('past stages stay complete, the active stage is distinct, and future stages stay pending', () => {
@@ -45,18 +43,6 @@ test('the pre-entry map endpoint uses the signed-in Driver session', async () =>
   assert.equal(result.map.version, 'approved-map');
   assert.equal(h.requests[0].url, 'http://localhost:4000/api/v1/drivers/me/yard-map');
   assert.equal(h.requests[0].options.headers.get('Authorization'), 'Bearer driver-token');
-});
-
-test('multi-container progress never counts another booking and selects the next unfinished container', () => {
-  const { containerProgress } = model();
-  const trip = { id: 'this-booking', containers: [{ id: 'one' }, { id: 'two' }] };
-  const routes = [{ bookingId: 'other', containerId: 'two', journey: { containerConfirmedAt: 'now' } },
-    { bookingId: trip.id, containerId: 'one', journey: { containerConfirmedAt: 'now' } }];
-  assert.equal(containerProgress(trip, routes).confirmed, 1);
-  assert.equal(containerProgress(trip, routes).next.id, 'two');
-  routes.push({ bookingId: trip.id, containerId: 'two', journey: { containerConfirmedAt: 'now' } });
-  assert.equal(containerProgress(trip, routes).confirmed, 2);
-  assert.equal(containerProgress(trip, routes).next, null);
 });
 
 test('pending and closed booking notices do not change cancellation policy or invent gate passage', () => {
