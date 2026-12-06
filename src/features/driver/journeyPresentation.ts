@@ -6,16 +6,15 @@ export const JOURNEY_STAGES: { id: JourneyStage; title: string; icon: string; de
   { id: 'ready', title: 'Sẵn sàng', icon: 'checkmark-circle-outline', description: 'Đến khu chờ được phép, xác nhận sẵn sàng và nhận lệnh gọi của điều độ.' },
   { id: 'gate_in', title: 'Cổng vào', icon: 'enter-outline', description: 'Đến đúng cổng, để camera đối soát biển số với khai báo và lệnh vào cảng.' },
   { id: 'to_yard', title: 'Đến điểm nhận', icon: 'navigate-outline', description: 'Theo tuyến được phân công đến điểm giao nhận. Chỉ xác nhận đã đến khi xe ở đúng điểm.' },
-  { id: 'handover', title: 'Giao / nhận hàng', icon: 'cube-outline', description: 'Chờ nhân viên bãi xử lý, kiểm tra số container, số chì và tình trạng trước khi xác nhận.' },
+  { id: 'handover', title: 'Giao / nhận hàng', icon: 'cube-outline', description: 'Chờ nhân viên bãi xử lý và kiểm tra container. Bạn không cần xác nhận thêm.' },
   { id: 'gate_out', title: 'Qua cổng ra', icon: 'exit-outline', description: 'Camera cổng ra đối soát biển số với cùng lịch hẹn, lượt vào và các container đã hoàn tất. Hệ thống ghi nhận xe rời cảng sau khi qua cổng.' },
   { id: 'completed', title: 'Hoàn thành', icon: 'flag-outline', description: 'Đã ghi nhận xe rời cảng. Có thể xem lại các mốc và thông tin booking.' },
 ];
 
 export function currentJourneyStage(booking?: DriverBooking | null, route?: SmartRoute | null): JourneyStage {
   const journey = route?.journey;
-  // Chỉ coi là hoàn thành khi có cả giờ ra cổng LẪN xác nhận giao/nhận container của bãi.
-  // Thiếu xác nhận thì giữ ở chặng giao/nhận hàng để không đánh dấu nhầm "Hoàn tất" mọi chặng.
-  if (journey?.gateOutAt || journey?.phase === 'exited') return journey?.containerConfirmedAt ? 'completed' : 'handover';
+  // Hoàn thành khi cổng ghi nhận xe ra: booking tự hoàn tất lúc này, tài xế không phải xác nhận thêm.
+  if (journey?.gateOutAt || journey?.phase === 'exited') return 'completed';
   if (journey?.phase === 'ready_for_gate_out') return 'gate_out';
   if (journey?.phase === 'at_yard') return 'handover';
   if (journey?.gateInAt || route?.gateTransactionId) return 'to_yard';
@@ -29,7 +28,7 @@ export function currentJourneyStage(booking?: DriverBooking | null, route?: Smar
 export function stageTimestamp(stage: JourneyStage, booking?: DriverBooking | null, route?: SmartRoute | null): string | null {
   const journey = route?.journey;
   return ({ ready: booking?.dispatch?.readyAt, gate_in: journey?.gateInAt,
-    to_yard: journey?.arrivedAt, handover: journey?.containerConfirmedAt,
+    to_yard: journey?.arrivedAt, handover: undefined,
     to_exit: journey?.gateOutAt, gate_out: journey?.gateOutAt, completed: journey?.gateOutAt })[stage] || null;
 }
 
@@ -37,13 +36,6 @@ export function journeyStageState(stage: JourneyStage, current: JourneyStage): '
   const index = JOURNEY_STAGES.findIndex(item => item.id === stage);
   const active = JOURNEY_STAGES.findIndex(item => item.id === current);
   return current === 'completed' || index < active ? 'done' : index === active ? 'active' : 'pending';
-}
-
-export function containerProgress(booking: DriverBooking, routes: SmartRoute[]) {
-  const confirmed = new Set(routes.filter(route => route.bookingId === booking.id && !!route.journey?.containerConfirmedAt).map(route => route.containerId));
-  return { total: booking.containers.length,
-    confirmed: booking.containers.filter(container => confirmed.has(container.id)).length,
-    next: booking.containers.find(container => !confirmed.has(container.id)) || null };
 }
 
 export function bookingJourneyNotice(booking: DriverBooking): string | null {

@@ -24,17 +24,14 @@ test("same container in another gate visit never replaces the requested booking"
   assert.notEqual(service.routeIdentity(routes[0]), service.routeIdentity(routes[1]));
 });
 
-test("arrival confirms only the assigned destination; handover calls canonical Node API", async () => {
+test("arrival confirms only the assigned destination", async () => {
   const harness = createHarness(async () => new Response(JSON.stringify({ success: true, data: {} }), { status: 200 }));
   harness.values.set("user", JSON.stringify(user));
   const service = harness.load("src/features/driver/services/smartRouteService.ts");
   const route = { bookingId: "booking-1", containerId: "cont-1", navigation: { destinationNode: { id: "yard-slot" } } };
   await service.arriveAtDestination(route);
-  await service.confirmYardContainer(route, "DAMAGED", "  Móp cửa  ");
   assert.equal(harness.requests[0].options.method, "POST");
   assert.deepEqual(JSON.parse(harness.requests[0].options.body), { bookingId: "booking-1", action: "arrive", currentNodeId: "yard-slot" });
-  assert.equal(harness.requests[1].url, "http://localhost:4000/api/v1/drivers/me/routes/cont-1/confirm-container");
-  assert.deepEqual(JSON.parse(harness.requests[1].options.body), { bookingId: "booking-1", condition: "DAMAGED", notes: "Móp cửa" });
 });
 
 test("no route errors are surfaced without retrying or falling back to a different backend", async () => {
