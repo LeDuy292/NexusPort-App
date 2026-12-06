@@ -109,6 +109,11 @@ export interface SmartRoute {
     canArrive: boolean;
     canConfirmContainer: boolean;
     exitGateCode: string | null;
+    vehicleDwell?: {
+      deadlineAt: string;
+      exitedAt: string | null;
+      feeVnd: number | null;
+    } | null;
   };
 }
 

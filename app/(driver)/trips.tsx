@@ -375,7 +375,7 @@ export default function TripsList() {
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#f8fafc", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}>
                       <Ionicons name="location-outline" size={13} color="#475569" />
                       <Text style={{ color: "#334155", fontSize: 12, fontWeight: "600" }}>
-                        Vị trí: {trip.yardBlock}{trip.yardSlot ? ` · ${trip.yardSlot}` : ""}
+                        Vị trí: {trip.yardSlot || trip.yardBlock}
                       </Text>
                     </View>
                   )}

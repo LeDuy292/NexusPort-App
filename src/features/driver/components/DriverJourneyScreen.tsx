@@ -11,6 +11,7 @@ import { JOURNEY_STAGES, bookingJourneyNotice, containerProgress, currentJourney
 import { useDriverJourney } from '../useDriverJourney';
 import { arriveAtDestination, confirmYardContainer } from '../services/smartRouteService';
 import { YardRouteMap } from './YardRouteMap';
+import { VehicleDwellStatus } from './VehicleDwellStatus';
 
 export default function DriverJourneyScreen() {
   const params = useLocalSearchParams<{ bookingId?: string; containerId?: string }>();
@@ -43,7 +44,11 @@ export default function DriverJourneyScreen() {
   const fresh = !notice && !feedError && !journey.error && !journey.loading && !journey.refreshing && !acting;
   const canCoordinate = !notice && !feedError && !feedLoading && !acting;
   const isCurrent = selected === current;
-  const target = route?.target?.location;
+  const destination = route?.target;
+  const target = destination && destination.type === 'slot' && destination.block
+    && destination.bay != null && destination.row != null && destination.tier != null
+    ? `${destination.block}.${String(destination.bay).padStart(2, '0')}.${String(destination.row).padStart(2, '0')}.${destination.tier}`
+    : destination?.location;
   const previousStage = useRef(current);
   const refresh = async () => { await Promise.all([reloadBookings(), journey.reload()]); };
 
@@ -111,6 +116,7 @@ export default function DriverJourneyScreen() {
           <View style={ui.row}><Text style={styles.eyebrow}>{bookingTypeLabel(booking.bookingType).toUpperCase()}</Text><TouchableOpacity onPress={() => router.push({ pathname: '/(driver)/booking-detail', params: { id: booking.id } })}><Text style={styles.link}>Xem booking ↗</Text></TouchableOpacity></View>
           <Text style={styles.bookingCode}>{booking.bookingCode}</Text>
           <Text style={ui.text}>{booking.truckPlate || 'Chưa gán xe'} · {container?.containerNo || 'Chưa có container'}</Text>
+          {progress?.vehicleDwell && <VehicleDwellStatus key={route?.gateTransactionId} visit={progress.vehicleDwell} />}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: journey.error || feedError ? '#b45309' : '#1d6c56' }} /><Text style={ui.muted}>{journey.error || feedError ? 'Chưa xác nhận lại kết nối' : journey.connected ? 'Đang đồng bộ sự kiện' : 'Tự kiểm tra mỗi 15 giây'}{journey.updatedAt ? ` · ${new Date(journey.updatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}</Text></View>
         </View>
         {notice && <View style={styles.note}><Text style={ui.text}>{notice}</Text></View>}
