@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 import plan from "../data/tienSaPlan.json";
+import { resolveYardRoute } from "../data/resolveYardRoute";
 import type { SmartRoute, YardMap } from "../services/smartRouteService";
 export function YardRouteMap({
   route,
@@ -13,11 +14,10 @@ export function YardRouteMap({
   stale?: boolean;
 }) {
   const [zoom, setZoom] = useState(1);
-  const navigation = route?.navigation,
+  const navigation = useMemo(() => resolveYardRoute(route?.navigation, route?.target), [route?.navigation, route?.target]),
     active = navigation?.map || map;
   const mismatch =
-    navigation?.status === "available" &&
-    active?.terminalPlan?.version !== plan.version;
+    route?.navigation?.status === "available" && navigation?.status !== "available";
   const points =
     !stale &&
     navigation?.status === "available" &&
@@ -62,8 +62,7 @@ export function YardRouteMap({
       )}
       {mismatch && (
         <Text style={{ padding: 10, color: "#8a6b2f" }}>
-          Lệnh này dùng phiên bản bản đồ khác. Chưa thể hiển thị đường đi trên
-          mặt bằng mới.
+          {navigation?.message}
         </Text>
       )}
     </View>
