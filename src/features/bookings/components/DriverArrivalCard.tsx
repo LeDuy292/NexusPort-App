@@ -14,6 +14,7 @@ export function DriverArrivalCard({ booking, disabled = false, compact = false }
   const [error, setError] = useState<string | null>(null);
   if (!isApproved(booking.status)) return null;
   const dispatch = booking.dispatch?.status === "withdrawn" ? null : booking.dispatch;
+  const admissionReasons = [...new Set([...(booking.coordination?.blockReasons || []), ...(booking.coordination?.automaticBlockReasons || [])])];
   const action = async (name: "arrive" | "ready" | "not-ready" | "acknowledge") => {
     if (busy || disabled || feedError) return;
     setBusy(true); setError(null);
@@ -52,6 +53,11 @@ export function DriverArrivalCard({ booking, disabled = false, compact = false }
     {dispatch && <Text style={ui.muted}>Đến lúc: {bookingTime(dispatch.arrivedAt)}{booking.coordination?.isLate ? " · Đến muộn" : ""}</Text>}
     {booking.dispatch?.status === "withdrawn" && <Text style={{ color: "#a16207" }}>Lịch hoặc phân công đã thay đổi. Kiểm tra lại trước khi xác nhận đến.</Text>}
     {dispatch?.message && <Text style={ui.text}>{dispatch.message}</Text>}
+    {admissionReasons.length > 0 && <View accessibilityLiveRegion="polite" style={{ padding: 12, borderRadius: 10, backgroundColor: "#fff7ed", gap: 6 }}>
+      <Text style={{ color: "#9a3412", fontWeight: "700" }}>Chưa được gọi vào cổng</Text>
+      {admissionReasons.map(reason => <Text key={reason} style={{ color: "#9a3412", fontSize: 13 }}>• {reason}</Text>)}
+      <Text style={ui.muted}>Tiếp tục chờ tại khu chờ. Điều kiện sẽ tự cập nhật khi được xử lý.</Text>
+    </View>}
     {booking.gateEntryOrder?.status === "active" && <Text style={{ color: "#15803d" }}>Được phép đến cổng với xe {booking.gateEntryOrder.vehiclePlate}. Qua cổng trước: {bookingTime(booking.gateEntryOrder.validUntil)}.</Text>}
     {booking.gateEntryOrder?.status === "expired" && <Text style={{ color: "#a16207" }}>Lệnh vào cổng đã hết hạn. Chờ điều độ gọi lại; lịch hẹn vẫn được giữ.</Text>}
     {dispatch?.holdUntil && booking.coordination?.isHeld && <Text style={{ color: "#a16207" }}>Chờ dự kiến đến: {bookingTime(dispatch.holdUntil)}</Text>}
