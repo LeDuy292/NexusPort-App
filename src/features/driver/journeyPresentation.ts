@@ -1,7 +1,7 @@
 import type { DriverBooking } from '../bookings/types';
 import type { SmartRoute } from './services/smartRouteService';
 
-export type JourneyStage = 'ready' | 'gate_in' | 'to_yard' | 'handover' | 'to_exit' | 'gate_out' | 'completed';
+export type JourneyStage = 'ready' | 'gate_in' | 'to_yard' | 'handover' | 'gate_out' | 'completed';
 export const JOURNEY_STAGES: { id: JourneyStage; title: string; icon: string; description: string }[] = [
   { id: 'ready', title: 'Sẵn sàng', icon: 'checkmark-circle-outline', description: 'Xác nhận sẵn sàng tại khu chờ.' },
   { id: 'gate_in', title: 'Cổng vào', icon: 'enter-outline', description: 'Chờ xác nhận qua cổng vào.' },
@@ -31,7 +31,7 @@ export function stageTimestamp(stage: JourneyStage, booking?: DriverBooking | nu
   const journey = route?.journey;
   return ({ ready: booking?.dispatch?.readyAt, gate_in: journey?.gateInAt,
     to_yard: journey?.arrivedAt, handover: undefined,
-    to_exit: journey?.gateOutAt, gate_out: journey?.gateOutAt, completed: journey?.gateOutAt })[stage] || null;
+    gate_out: journey?.gateOutAt, completed: journey?.gateOutAt })[stage] || null;
 }
 
 export function journeyStageState(stage: JourneyStage, current: JourneyStage): 'done' | 'active' | 'pending' {

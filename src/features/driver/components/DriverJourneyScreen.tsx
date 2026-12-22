@@ -84,7 +84,7 @@ export default function DriverJourneyScreen() {
   const button = (label: string, onPress: () => void, disabled = false) => <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.primary, disabled && { opacity: .45 }]}>
     <Text style={styles.primaryText}>{acting ? 'Đang cập nhật…' : label}</Text>
   </TouchableOpacity>;
-  const map = <YardRouteMap route={route} map={journey.map} stale={!!journey.error || !!feedError || !!journey.mapWarning} />;
+  const map = <YardRouteMap route={current === 'gate_out' || current === 'completed' ? null : route} map={journey.map} stale={!!journey.error || !!feedError || !!journey.mapWarning} />;
 
   return <View style={ui.page}>
     <View style={styles.header}>
@@ -133,9 +133,9 @@ export default function DriverJourneyScreen() {
         </ScrollView>
         <View style={[ui.card, { borderColor: isCurrent && current !== 'completed' ? '#e7cf83' : '#dce5e5' }]}>
           <View style={ui.row}><Text style={[styles.eyebrow, { color: stepState === 'active' ? '#a16207' : '#1d6c56' }]}>{stepState === 'done' ? 'ĐÃ HOÀN TẤT' : stepState === 'active' ? 'ĐANG THỰC HIỆN' : 'CHẶNG SẮP TỚI'}</Text><TouchableOpacity accessibilityLabel={`Chi tiết ${step.title}`} onPress={() => setModal('details')}><Ionicons name="information-circle-outline" size={22} color="#64748b" /></TouchableOpacity></View>
-          <Text style={styles.stepTitle}>{step.title}</Text><Text style={ui.text}>{step.description}</Text>
+          <Text style={styles.stepTitle}>{step.title}</Text><Text style={ui.text}>{selected === 'completed' && booking?.administrativelyCompletedAt ? 'Chuyến đã được đóng bởi điều độ.' : step.description}</Text>
           {selectedTime && <Text style={ui.muted}>Ghi nhận: {bookingTime(selectedTime)}</Text>}
-          {!isCurrent && <TouchableOpacity onPress={() => setViewStage(current)} style={styles.note}><Text style={styles.link}>{stepState === 'done' ? '' : ''}Chặng hiện tại →</Text></TouchableOpacity>}
+          {!isCurrent && <TouchableOpacity onPress={() => setViewStage(current)} style={styles.note}><Text style={styles.link}>Chặng hiện tại →</Text></TouchableOpacity>}
           {isCurrent && selected === 'ready' && <DriverArrivalCard booking={booking} disabled={!canCoordinate} />}
           {isCurrent && selected === 'gate_in' && <View style={styles.note}>
             <Text style={ui.text}>Đến GATE-01 với xe {booking.truckPlate}. Chờ kiểm tra tại cổng.</Text>
@@ -148,11 +148,7 @@ export default function DriverJourneyScreen() {
           </>}
           {isCurrent && selected === 'handover' && <>
             <Text style={ui.text}>Vị trí: {target || route?.navigation?.origin?.label || 'Điểm giao nhận được phân công'}</Text>
-            <Text style={ui.text}>Chờ bãi hoàn tất giao nhận.</Text>
           </>}
-          {isCurrent && selected === 'to_exit' && <View style={styles.note}><Text style={ui.text}>Bãi đã hoàn tất giao nhận các container của booking. Theo tuyến trên bản đồ đến {progress?.exitGateCode || 'GATE-02'}.</Text></View>}
-          {isCurrent && selected === 'gate_out' && <Text style={ui.text}>Chờ xác nhận qua cổng ra.</Text>}
-          {selected === 'completed' && isCurrent && <Text style={{ color: '#1d6c56', lineHeight: 22 }}>{booking?.administrativelyCompletedAt ? 'Chuyến đã được đóng bởi điều độ.' : 'Đã hoàn tất giao nhận và rời cảng.'}</Text>}
           {actionError && <Text accessibilityRole="alert" style={styles.error}>{actionError}</Text>}
         </View>
         {(journey.error || feedError) && <View accessibilityRole="alert" style={[ui.card, { backgroundColor: '#fff7ed' }]}><Text style={styles.error}>{journey.error || feedError}</Text><Text style={ui.text}>Tạm khóa xác nhận khi chưa cập nhật được hành trình.</Text><TouchableOpacity onPress={() => void refresh()}><Text style={styles.link}>Cập nhật lại</Text></TouchableOpacity></View>}
@@ -160,8 +156,8 @@ export default function DriverJourneyScreen() {
         <View style={ui.row}><View><Text style={ui.title}>Sơ đồ cảng</Text><Text style={ui.muted}>Vị trí đã xác nhận</Text></View><TouchableOpacity accessibilityLabel="Mở rộng bản đồ" onPress={() => setModal('map')} style={styles.iconButton}><Ionicons name="expand-outline" size={20} color="#172b3a" /></TouchableOpacity></View>
         {map}
         {journey.mapWarning && <View style={styles.note}><Text style={styles.error}>{journey.mapWarning}</Text><TouchableOpacity accessibilityRole="button" onPress={() => void journey.reload()}><Text style={styles.link}>Thử tải lại bản đồ</Text></TouchableOpacity></View>}
-        {route?.navigation?.status !== 'available' && route?.navigation?.message && <Text style={ui.muted}>{route.navigation.message}</Text>}
-        {isCurrent && ['to_yard', 'to_exit', 'gate_out'].includes(current) && route?.navigation?.status === 'available' && !journey.error && <View style={ui.card}><Text style={ui.title}>Hướng dẫn đến {route.navigation.destinationNode?.label}</Text>{route.navigation.directions.map((line, index) => <Text key={`${index}:${line}`} style={ui.text}>{index + 1}. {line}</Text>)}</View>}
+        {current === 'to_yard' && route?.navigation?.status !== 'available' && route?.navigation?.message && <Text style={ui.muted}>{route.navigation.message}</Text>}
+        {isCurrent && current === 'to_yard' && route?.navigation?.status === 'available' && !journey.error && <View style={ui.card}><Text style={ui.title}>Hướng dẫn đến {route.navigation.destinationNode?.label}</Text>{route.navigation.directions.map((line, index) => <Text key={`${index}:${line}`} style={ui.text}>{index + 1}. {line}</Text>)}</View>}
         </>}
       </>}
     </ScrollView>
