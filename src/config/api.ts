@@ -30,8 +30,10 @@ async function resolveOrigin({ port, deployedOrigin, localOverride, storageKey, 
   if (Platform.OS !== "web" && !__DEV__) return deployedOrigin;
 
   const normalize = (origin: string) => origin.trim().replace(/\/+$/, "").replace(pathSuffix, "");
+  // Địa chỉ đặt trong .env luôn được ưu tiên, kể cả khi trùng địa chỉ deploy
+  // (trước đây trùng thì bị bỏ qua và rơi xuống localhost, nên node-core :4000 bị từ chối kết nối).
   const configuredOrigin = normalize(localOverride ?? "");
-  if (configuredOrigin && configuredOrigin !== deployedOrigin) return configuredOrigin;
+  if (configuredOrigin) return configuredOrigin;
 
   const metroOrigin = expoOrigin(port);
   if (metroOrigin) return metroOrigin;
