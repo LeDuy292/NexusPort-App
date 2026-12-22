@@ -42,7 +42,7 @@ export function journeyStageState(stage: JourneyStage, current: JourneyStage): '
 
 export function bookingJourneyNotice(booking: DriverBooking): string | null {
   const status = booking.status.toLowerCase();
-  if (status === 'pending') return 'Lịch hẹn đang chờ duyệt.';
+  if (status === 'pending') return 'Booking đang chờ duyệt. Chưa thể bắt đầu hành trình hoặc xác nhận đến cổng.';
   if (['canceled', 'cancelled', 'rejected', 'expired'].includes(status)) return 'Lịch hẹn không còn hiệu lực.';
   return null;
 }

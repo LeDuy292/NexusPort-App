@@ -40,7 +40,7 @@ export default function DriverJourneyScreen() {
   const selectedTime = stageTimestamp(selected, booking, route);
   const fresh = !notice && !feedError && !journey.error && !journey.loading && !journey.refreshing && !acting;
   const canCoordinate = !notice && !feedError && !feedLoading && !acting;
-  const isCurrent = selected === current;
+  const isCurrent = !notice && selected === current;
   const destination = route?.target;
   const target = destination && destination.type === 'slot' && destination.block
     && destination.bay != null && destination.row != null && destination.tier != null
