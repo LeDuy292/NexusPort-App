@@ -61,8 +61,24 @@ newer arrival/confirmation response.
 Map failures are reported separately from canonical journey failures. A map
 outage does not disable booking arrival/readiness actions when the booking feed
 is current. Arrival and handover still require canonical server permissions.
-The complete route list is reused for the selected container and progress counts,
-avoiding a duplicate detail/map request on every refresh. Booking snapshots also
+The journey loads only the selected booking/container through the scoped detail
+endpoint, avoiding enrichment and transfer of unrelated route history. The
+overview map loads independently and cannot delay canonical progress. No route
+request runs until the booking/container selection is available. During the
+first in-port load, the screen shows a loading state instead of temporarily
+claiming the driver is travelling to the yard. A dedicated loading view replaces
+the timeline, stage card and map until the first canonical snapshot is ready;
+failures display a retry action there. Booking feed publication does not wait
+for trip statistics. The Driver layout prefetches the default visit and owns a
+bounded, two-minute in-memory cache that is discarded on account changes. A
+prefetch completed within five seconds is reused on entry, while older cached
+evidence renders immediately with background revalidation and disabled mutations
+until validation succeeds. Prefetch and screen requests for the same visit share
+one request. Gate status changes force validation even with a recent cache.
+Background updates use an inline indicator instead of the pull-to-refresh spinner.
+Requests for a new selection do
+not wait for the previous selection, and stale responses cannot replace it.
+Booking snapshots also
 refresh after targeted Gate/Yard events so the two views converge promptly.
 
 This release preserves the existing graph and routing algorithm. More complex

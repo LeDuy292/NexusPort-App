@@ -14,7 +14,7 @@ function createHarness(fetchHandler, options = {}) {
     removeItem: async (key) => { values.delete(key); },
   };
   const context = vm.createContext({
-    Error, Headers, URL, URLSearchParams, AbortController, setTimeout, clearTimeout,
+    Error, Headers, URL, URLSearchParams, AbortController, setTimeout, clearTimeout, setInterval, clearInterval,
     __DEV__: options.dev ?? true,
     process: { env: options.env || {} },
     fetch: async (url, options) => {
@@ -31,9 +31,11 @@ function createHarness(fetchHandler, options = {}) {
     cache.set(filename, module);
     const source = fs.readFileSync(filename, "utf8");
     const { outputText } = ts.transpileModule(source, {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+      fileName: filename,
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX },
     });
     const localRequire = (specifier) => {
+      if (options.modules && Object.hasOwn(options.modules, specifier)) return options.modules[specifier];
       if (specifier === "@react-native-async-storage/async-storage") return storage;
       if (specifier === "expo-constants") return { expoConfig: { hostUri: options.hostUri } };
       if (specifier === "react-native") return { Platform: { OS: options.platform || "web" } };

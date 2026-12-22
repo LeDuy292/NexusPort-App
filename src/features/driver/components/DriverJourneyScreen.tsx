@@ -7,28 +7,30 @@ import { useBookings } from '../../bookings/BookingProvider';
 import { BookingFeedState, ui } from '../../bookings/components/BookingUI';
 import { DriverArrivalCard } from '../../bookings/components/DriverArrivalCard';
 import { bookingTime, bookingTypeLabel } from '../../bookings/bookingPresentation';
-import { JOURNEY_STAGES, bookingJourneyNotice, currentJourneyStage, journeyStageState, stageTimestamp, type JourneyStage } from '../journeyPresentation';
+import { JOURNEY_STAGES, bookingJourneyNotice, currentJourneyStage, journeyStageState, preferredJourneyBooking, stageTimestamp, type JourneyStage } from '../journeyPresentation';
 import { useDriverJourney } from '../useDriverJourney';
 import { arriveAtDestination } from '../services/smartRouteService';
 import { YardRouteMap } from './YardRouteMap';
 import { VehicleDwellStatus } from './VehicleDwellStatus';
+import { JourneyLoadingState } from './JourneyLoadingState';
 
 export default function DriverJourneyScreen() {
   const params = useLocalSearchParams<{ bookingId?: string; containerId?: string }>();
   const { user } = useAuth();
-  const { feed, loading: feedLoading, error: feedError, reload: reloadBookings } = useBookings();
+  const { feed, loading: feedLoading, error: feedError, reload: reloadBookings, journeyCache } = useBookings();
   const [bookingId, setBookingId] = useState(params.bookingId || '');
   const [containerId, setContainerId] = useState(params.containerId || '');
   const [viewStage, setViewStage] = useState<JourneyStage | null>(null);
   const [modal, setModal] = useState<'details' | 'arrive' | 'map' | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [acting, setActing] = useState(false);
+  const [pullRefreshing, setPullRefreshing] = useState(false);
   const actionPending = useRef(false);
   const timeline = useRef<ScrollView>(null);
   const bookings = feed?.bookings || [];
-  const booking = bookings.find(item => item.id === bookingId);
+  const booking = bookings.find(item => item.id === bookingId) || (!bookingId ? preferredJourneyBooking(bookings) : undefined);
   const container = booking?.containers.find(item => item.id === containerId) || (!containerId ? booking?.containers[0] : undefined);
-  const journey = useDriverJourney(booking?.id, container?.id);
+  const journey = useDriverJourney(booking?.id, container?.id, journeyCache, `${booking?.status}:${booking?.gateEntryOrder?.status}`);
   const route = journey.route;
   const progress = route?.journey;
   const notice = booking ? bookingJourneyNotice(booking) : null;
@@ -37,8 +39,12 @@ export default function DriverJourneyScreen() {
   const step = JOURNEY_STAGES.find(item => item.id === selected)!;
   const stepState = notice ? 'pending' : journeyStageState(selected, current);
   const currentIndex = JOURNEY_STAGES.findIndex(item => item.id === current);
+  const needsRoute = !!booking && !notice && !booking.administrativelyCompletedAt && currentIndex >= 2;
+  const routeMissing = needsRoute && !journey.loading && !route?.journey;
+  const pagePending = !feed || (!!booking && !notice && !booking.administrativelyCompletedAt && journey.loading) || routeMissing;
+  const loadError = feedError || journey.error || (routeMissing ? 'Chưa tìm thấy tiến độ chuyến đã vào cảng. Vui lòng cập nhật lại hoặc liên hệ điều phối.' : null);
   const selectedTime = stageTimestamp(selected, booking, route);
-  const fresh = !notice && !feedError && !journey.error && !journey.loading && !journey.refreshing && !acting;
+  const fresh = !notice && !feedError && !journey.error && !journey.loading && !journey.validating && !acting;
   const canCoordinate = !notice && !feedError && !feedLoading && !acting;
   const isCurrent = !notice && selected === current;
   const destination = route?.target;
@@ -47,12 +53,15 @@ export default function DriverJourneyScreen() {
     ? `${destination.block}.${String(destination.bay).padStart(2, '0')}.${String(destination.row).padStart(2, '0')}.${destination.tier}`
     : destination?.location;
   const previousStage = useRef(current);
-  const refresh = async () => { await Promise.all([reloadBookings(), journey.reload()]); };
+  const refresh = async () => {
+    setPullRefreshing(true);
+    try { await Promise.all([reloadBookings(), journey.reload(), journey.reloadMap()]); }
+    finally { setPullRefreshing(false); }
+  };
 
   useEffect(() => {
     if (!bookingId && bookings.length) {
-      const next = bookings.find(item => ['checked_in', 'checkedin'].includes(item.status.toLowerCase()))
-        || bookings.find(item => ['approved', 'ready'].includes(item.status.toLowerCase())) || bookings[0];
+      const next = preferredJourneyBooking(bookings)!;
       setBookingId(next.id);
     }
   }, [bookings, bookingId]);
@@ -100,7 +109,7 @@ export default function DriverJourneyScreen() {
         <Ionicons name="notifications-outline" size={20} color="#172b3a" />
       </TouchableOpacity>
     </View>
-    <ScrollView contentContainerStyle={[ui.content, { paddingTop: 8 }]} refreshControl={<RefreshControl refreshing={journey.refreshing || feedLoading} onRefresh={() => void refresh()} tintColor="#1d6c56" />}>
+    {pagePending ? <JourneyLoadingState error={pullRefreshing ? null : loadError} onRetry={() => void refresh()} /> : <ScrollView contentContainerStyle={[ui.content, { paddingTop: 8 }]} refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={() => void refresh()} tintColor="#1d6c56" />}>
       <BookingFeedState />
       {feed && !booking && <View style={ui.card}><Text style={ui.title}>{bookingId ? 'Không tìm thấy booking được chọn' : 'Chưa có hành trình được giao'}</Text><Text style={ui.text}>Chọn lịch hẹn để xem hành trình.</Text>{button('Lịch hẹn được giao', () => router.push('/(driver)/bookings'))}</View>}
       {bookings.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -112,7 +121,7 @@ export default function DriverJourneyScreen() {
           <Text style={styles.bookingCode}>{booking.bookingCode}</Text>
           <Text style={ui.text}>{booking.truckPlate || 'Chưa gán xe'} · {container?.containerNo || 'Chưa có container'}</Text>
           {!booking?.administrativelyCompletedAt && progress?.vehicleDwell && <VehicleDwellStatus key={route?.gateTransactionId} visit={progress.vehicleDwell} />}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: journey.error || feedError ? '#b45309' : '#1d6c56' }} /><Text style={ui.muted}>{journey.error || feedError ? 'Chưa cập nhật' : journey.connected ? 'Trực tuyến' : 'Đã cập nhật'}{journey.updatedAt ? ` · ${new Date(journey.updatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}</Text></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: journey.error || feedError ? '#b45309' : '#1d6c56' }} /><Text style={ui.muted}>{journey.error || feedError ? 'Chưa cập nhật' : journey.validating ? 'Đang cập nhật…' : journey.connected ? 'Trực tuyến' : 'Đã cập nhật'}{journey.updatedAt ? ` · ${new Date(journey.updatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}</Text>{journey.validating && <ActivityIndicator size="small" color="#1d6c56" />}</View>
         </View>
         {notice && <View style={styles.note}><Text style={ui.text}>{notice}</Text></View>}
         {!notice && <>
@@ -152,16 +161,15 @@ export default function DriverJourneyScreen() {
           {actionError && <Text accessibilityRole="alert" style={styles.error}>{actionError}</Text>}
         </View>
         {(journey.error || feedError) && <View accessibilityRole="alert" style={[ui.card, { backgroundColor: '#fff7ed' }]}><Text style={styles.error}>{journey.error || feedError}</Text><Text style={ui.text}>Tạm khóa xác nhận khi chưa cập nhật được hành trình.</Text><TouchableOpacity onPress={() => void refresh()}><Text style={styles.link}>Cập nhật lại</Text></TouchableOpacity></View>}
-        {journey.loading && !journey.error && <ActivityIndicator color="#1d6c56" />}
         <View style={ui.row}><View><Text style={ui.title}>Sơ đồ cảng</Text><Text style={ui.muted}>Vị trí đã xác nhận</Text></View><TouchableOpacity accessibilityLabel="Mở rộng bản đồ" onPress={() => setModal('map')} style={styles.iconButton}><Ionicons name="expand-outline" size={20} color="#172b3a" /></TouchableOpacity></View>
         {map}
-        {journey.mapWarning && <View style={styles.note}><Text style={styles.error}>{journey.mapWarning}</Text><TouchableOpacity accessibilityRole="button" onPress={() => void journey.reload()}><Text style={styles.link}>Thử tải lại bản đồ</Text></TouchableOpacity></View>}
+        {journey.mapWarning && <View style={styles.note}><Text style={styles.error}>{journey.mapWarning}</Text><TouchableOpacity accessibilityRole="button" onPress={() => void journey.reloadMap()}><Text style={styles.link}>Thử tải lại bản đồ</Text></TouchableOpacity></View>}
         {current === 'to_yard' && route?.navigation?.status !== 'available' && route?.navigation?.message && <Text style={ui.muted}>{route.navigation.message}</Text>}
         {isCurrent && current === 'to_yard' && route?.navigation?.status === 'available' && !journey.error && <View style={ui.card}><Text style={ui.title}>Hướng dẫn đến {route.navigation.destinationNode?.label}</Text>{route.navigation.directions.map((line, index) => <Text key={`${index}:${line}`} style={ui.text}>{index + 1}. {line}</Text>)}</View>}
         </>}
       </>}
-    </ScrollView>
-    <Modal visible={!!modal} transparent animationType="slide" onRequestClose={() => { if (!acting) setModal(null); }}>
+    </ScrollView>}
+    <Modal visible={!pagePending && !!modal} transparent animationType="slide" onRequestClose={() => { if (!acting) setModal(null); }}>
       <View style={styles.backdrop}><View accessibilityViewIsModal style={styles.sheet}>
         <View style={ui.row}><Text style={ui.title}>{modal === 'arrive' ? 'Xác nhận đã đến' : modal === 'map' ? 'Sơ đồ cảng hiện tại' : step.title}</Text><TouchableOpacity accessibilityLabel="Đóng chi tiết" disabled={acting} onPress={() => setModal(null)} style={styles.iconButton}><Ionicons name="close" size={24} color="#172b3a" /></TouchableOpacity></View>
         <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">

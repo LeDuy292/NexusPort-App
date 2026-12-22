@@ -27,10 +27,18 @@ nếu chưa tồn tại; version và versionCode lấy từ app.json khi sinh m�
 
 ## Chạy ứng dụng
 
+Bản 1.0.4 tải sẵn chuyến đang hoạt động ngay sau khi có booking, không phải đợi
+thống kê chuyến. Màn Hành trình lần đầu có màn tải riêng, không hiện tạm timeline,
+điểm giao nhận hay bản đồ. Quay lại tab hiện ngay tiến độ vừa xem và cập nhật nền;
+dữ liệu tạm chỉ nằm trong phiên đăng nhập, tách theo booking/container. Yêu cầu
+tải sẵn và màn hình dùng chung một request. Cập nhật nền dùng chỉ báo nhỏ, thao tác
+kéo để làm mới chỉ hiện khi người dùng chủ động kéo. Đổi chuyến không phải chờ
+yêu cầu của chuyến cũ.
+
 1. Chạy backend Express và database của `NexusPort-Backend-Website`.
 2. `npm install`, sau đó `npm run web` trong repo này.
 3. Khi chạy local, app dùng Express ở cổng `3001` và Node Core ở cổng `4000`. Trên trình duyệt mặc định là `localhost`. Expo trên điện thoại dùng địa chỉ LAN của máy chạy Metro. Nếu backend chạy trên máy khác, đặt `EXPO_PUBLIC_API_URL` và `EXPO_PUBLIC_NODE_CORE_URL` trong `.env.local` rồi khởi động lại Expo.
-4. APK Android ký release dùng `https://api.nexusport.io.vn` và `https://node-core-production.up.railway.app`. Có thể build APK trên cùng máy đang dùng `.env.local` để phát triển.
+4. APK Android ký release dùng `https://api.nexusport.io.vn` và `https://node-core-production-dad3b405.up.railway.app`. Có thể build APK trên cùng máy đang dùng `.env.local` để phát triển. Bản 1.0.3 sửa địa chỉ Node Core cũ trả HTTP 404 “Application not found”, khiến màn hình không tải được hành trình và khóa xác nhận. Cài bản mới rồi cập nhật lại để lấy tiến độ từ máy chủ; không cần tạo lại booking hay xác nhận lại bước đã được lưu.
 
 Các lệnh khởi động dùng `scripts/expo.cjs` để bỏ HTTP metadata cache của Expo SDK 54, tránh lỗi `Body is unusable: Body has already been read` khi cache không ghi/đọc được. Metro vẫn giữ cache và app vẫn gọi backend bình thường. Không cần sửa `node_modules` hoặc cài lại thư viện. Nếu không kết nối được dịch vụ Expo, dùng `npm run web:offline`; chế độ này chỉ bỏ các request của công cụ Expo, không tắt request backend trong app.
 
