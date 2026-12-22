@@ -210,7 +210,7 @@ export function BookingCard({ booking, style }: { booking: DriverBooking; style?
       ) : booking.status.toLowerCase() === "pending" ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#fffbeb", padding: 8, borderRadius: 10 }}>
           <Ionicons name="hourglass-outline" size={16} color="#d97706" />
-          <Text style={{ color: "#a16207", fontSize: 12, fontWeight: "600" }}>Chờ duyệt booking · Lịch hẹn chưa được mở</Text>
+          <Text style={{ color: "#a16207", fontSize: 12, fontWeight: "600" }}>Chờ duyệt lịch hẹn</Text>
         </View>
       ) : null}
 
@@ -218,7 +218,7 @@ export function BookingCard({ booking, style }: { booking: DriverBooking; style?
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: booking.dispatch.status === "called" ? "#fef3c7" : "#f0fdf4", padding: 8, borderRadius: 10 }}>
           <Ionicons name={booking.dispatch.status === "called" ? "megaphone-outline" : "checkmark-circle-outline"} size={16} color={booking.dispatch.status === "called" ? "#b45309" : "#16a34a"} />
           <Text style={{ color: booking.dispatch.status === "called" ? "#b45309" : "#15803d", fontSize: 12, fontWeight: "600" }}>
-            {{ arrived: "Đã đến · chưa sẵn sàng", ready: booking.coordination?.isHeld ? "Điều độ yêu cầu chờ thêm" : "Sẵn sàng · chờ điều độ", called: "Điều độ đang gọi · chạm để phản hồi", acknowledged: booking.dispatch.action === "gate_admitted" ? "Đã cấp lệnh tại cổng" : "Đã nhận lệnh gọi" }[booking.dispatch.status]}
+            {{ arrived: "Đã đến · chưa sẵn sàng", ready: booking.coordination?.isHeld ? "Điều độ yêu cầu chờ thêm" : "Sẵn sàng · chờ điều độ", called: "Có lệnh gọi vào cảng", acknowledged: booking.dispatch.action === "gate_admitted" ? "Đã cấp lệnh tại cổng" : "Đã nhận lệnh gọi" }[booking.dispatch.status]}
           </Text>
         </View>
       )}
@@ -333,9 +333,9 @@ export function BookingNotificationBanner() {
         <TouchableOpacity
           style={{ flex: 1, gap: 4 }}
           onPress={() => {
-            void markRead(banner.id).catch(() => {});
+            if (!banner.tripId) void markRead(banner.id).catch(() => {});
             dismissBanner();
-            router.push({ pathname: "/(driver)/booking-detail" as any, params: { id: banner.bookingId } });
+            router.push({ pathname: banner.tripId ? "/(driver)/trip-detail" : "/(driver)/booking-detail", params: { id: banner.tripId || banner.bookingId } });
           }}
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>

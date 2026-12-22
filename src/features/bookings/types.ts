@@ -47,6 +47,7 @@ export interface BookingDispatch {
 }
 
 export interface BookingNotification {
+  tripId?: string;
   id: string;
   bookingId: string;
   bookingCode: string;

@@ -263,18 +263,15 @@ export default function TripDetailScreen() {
           <View style={cardStyle}>
             <SectionTitle icon="history" label="Lịch sử trạng thái" color="#64748b" />
             <View style={{ gap: 8, marginTop: 8 }}>
-              {history.reverse().map((h) => (
+              {[...history].reverse().map((h) => (
                 <View key={h.id} style={{ flexDirection: "row", gap: 8 }}>
                   <Text style={{ color: "#64748b", fontSize: 11, width: 80, flexShrink: 0 }}>
                     {formatDateTime(h.changedAt)}
                   </Text>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: "#0f172a", fontSize: 12 }}>
-                      {h.fromStatus && !isBeforeGateIn(h.fromStatus) ? `${h.fromStatus} → ` : ""}<Text style={{ fontWeight: "700" }}>{h.toStatus}</Text>
+                      {h.fromStatus && !isBeforeGateIn(h.fromStatus) ? `${STATUS_CONFIG[h.fromStatus]?.label || h.fromStatus} → ` : ""}<Text style={{ fontWeight: "700" }}>{STATUS_CONFIG[h.toStatus]?.label || h.toStatus}</Text>
                     </Text>
-                    {h.note ? (
-                      <Text style={{ color: "#64748b", fontSize: 11, marginTop: 1 }}>{h.note}</Text>
-                    ) : null}
                   </View>
                 </View>
               ))}

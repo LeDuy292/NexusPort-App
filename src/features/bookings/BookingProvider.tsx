@@ -4,7 +4,11 @@ import { getBookingFeed, markBookingNotificationRead } from "./bookingService";
 import type { BookingFeed, BookingNotification } from "./types";
 import { subscribeDriverRealtime, subscribeYardRealtime } from "../driver/services/realtimeService";
 
+import { getTripSummary, type TripSummary } from '../driver/services/tripService';
+
 interface BookingContextValue {
+  tripSummary: TripSummary | null;
+  tripSummaryError: string | null;
   feed: BookingFeed | null;
   loading: boolean;
   error: string | null;
@@ -18,6 +22,8 @@ interface BookingContextValue {
 const BookingContext = createContext<BookingContextValue | null>(null);
 
 export function BookingProvider({ children }: { children: ReactNode }) {
+  const [tripSummary, setTripSummary] = useState<TripSummary | null>(null);
+  const [tripSummaryError, setTripSummaryError] = useState<string | null>(null);
   const [feed, setFeed] = useState<BookingFeed | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +38,12 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     if (busy.current) { requested.current = true; return; }
     busy.current = true;
     try {
-      const next = await getBookingFeed();
+      const [feedResult, summaryResult] = await Promise.allSettled([getBookingFeed(), getTripSummary()]);
+      if (!mounted.current) return;
+      if (summaryResult.status === 'fulfilled') { setTripSummary(summaryResult.value); setTripSummaryError(null); }
+      else setTripSummaryError('Chưa cập nhật được thống kê chuyến.');
+      if (feedResult.status === 'rejected') throw feedResult.reason;
+      const next = feedResult.value;
       if (!mounted.current) return;
       const newest = seen.current && next.notifications.find((item) => !item.isRead && !seen.current!.has(item.id));
       if (newest) setBanner(newest);
@@ -66,7 +77,8 @@ export function BookingProvider({ children }: { children: ReactNode }) {
         if (!disposed) {
           setBanner({
             id: `trip-assigned-${Date.now()}`,
-            bookingId: data?.tripId || '',
+            bookingId: data?.bookingId || '',
+            tripId: data?.tripId,
             bookingCode: data?.tripCode || data?.orderCode || 'Lệnh mới',
             kind: 'assigned',
             title: 'Lệnh vận chuyển mới',
@@ -103,7 +115,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     }));
   };
 
-  return <BookingContext.Provider value={{ feed, loading, error, reload, markRead, banner, realtimeConnected, dismissBanner: () => setBanner(null) }}>{children}</BookingContext.Provider>;
+  return <BookingContext.Provider value={{ feed, loading, error, reload, tripSummary, tripSummaryError, markRead, banner, realtimeConnected, dismissBanner: () => setBanner(null) }}>{children}</BookingContext.Provider>;
 }
 
 export function useBookings() {

@@ -89,10 +89,18 @@ export interface TripHistory {
 }
 
 export interface TripDetail extends Trip {
+  containers?: TripContainerDetail[];
   history: TripHistory[];
 }
 
+export interface TripSummary { total: number; assigned: number; inProgress: number; unfinished: number; completed: number; cancelled: number }
+export interface TripContainerDetail {
+  id: string; containerNo: string; containerType: string | null; cargoType: string | null;
+  grossWeightKg: number | null; loadStatus: string | null; sealNumber: string | null;
+  currentYardLocation?: string | null;
+}
 export interface TripsPage {
+  summary?: TripSummary;
   trips: Trip[];
   orders?: Trip[];
   total: number;
@@ -215,3 +223,19 @@ export async function getYardNavigation(id: string): Promise<YardNavigationData>
   return res.data;
 }
 
+
+// Older API deployments expose exact totals on filtered list endpoints.
+export async function getTripSummary(initial?: TripsPage): Promise<TripSummary> {
+  const all = initial || await getTransportOrders({ status: 'all', limit: 1 });
+  if (all.summary) return all.summary;
+  const [assigned, active, completed, cancelled] = await Promise.all(
+    ['ASSIGNED', 'active', 'COMPLETED', 'CANCELLED'].map(status => getTransportOrders({status, limit: 1}))
+  );
+  return { total: all.total, assigned: assigned.total, inProgress: Math.max(0, active.total - assigned.total),
+    unfinished: active.total, completed: completed.total, cancelled: cancelled.total };
+}
+
+export async function reportTripIncident(tripId: string, input: { category: string; urgency: string; description: string }): Promise<{ id: string; code: string }> {
+  const result = await apiFetch('/api/driver/trips/' + encodeURIComponent(tripId) + '/incidents', { method: 'POST', body: JSON.stringify(input) });
+  return result.data;
+}

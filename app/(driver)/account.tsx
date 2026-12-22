@@ -7,7 +7,7 @@ import { useBookings } from "../../src/features/bookings/BookingProvider";
 import { BookingHeader, ui } from "../../src/features/bookings/components/BookingUI";
 
 const MENU_ITEMS = [
-  { label: "Lệnh vận chuyển (Chuyến xe)", desc: "Tiến trình 11 bước & vị trí bãi", path: "/(driver)/trips", icon: "truck-fast-outline", color: "#ff682c", bg: "#fff7ed" },
+  { label: "Chuyến vận chuyển", desc: "Trạng thái và lịch sử chuyến", path: "/(driver)/trips", icon: "truck-fast-outline", color: "#ff682c", bg: "#fff7ed" },
   { label: "Lịch hẹn cảng", desc: "Khung giờ đã được điều độ phê duyệt", path: "/(driver)/appointments", icon: "calendar-clock", color: "#0284c7", bg: "#f0f9ff" },
   { label: "Lịch hẹn được giao", desc: "Danh sách lịch hẹn & thông tin hàng", path: "/(driver)/bookings", icon: "clipboard-list-outline", color: "#ea580c", bg: "#fff7ed" },
   { label: "Báo sự cố khẩn cấp (SOS)", desc: "Báo hỏng xe, sự cố seal, trễ hẹn", path: "/(driver)/incident", icon: "alert-circle-outline", color: "#dc2626", bg: "#fef2f2" },
@@ -203,7 +203,7 @@ export default function DriverAccount() {
             </View>
             <Text style={{ color: "#0f172a", fontSize: 18, fontWeight: "800" }}>Đăng xuất tài khoản?</Text>
             <Text style={{ color: "#475569", lineHeight: 22, fontSize: 14 }}>
-              Bạn sẽ cần đăng nhập lại để tiếp tục nhận lệnh vận chuyển và theo dõi lộ trình Smart Route.
+              Xác nhận đăng xuất tài khoản.
             </Text>
             {!!error && <Text style={{ color: "#dc2626", fontSize: 13 }}>{error}</Text>}
             <View style={{ flexDirection: "row", gap: 12, marginTop: 4 }}>

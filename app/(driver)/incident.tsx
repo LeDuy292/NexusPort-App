@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -15,6 +15,8 @@ import { useAuth } from "../../src/features/auth/AuthProvider";
 import { useBookings } from "../../src/features/bookings/BookingProvider";
 import { BookingHeader, ui } from "../../src/features/bookings/components/BookingUI";
 
+import { getTransportOrders, reportTripIncident, type Trip } from '../../src/features/driver/services/tripService';
+
 const CATEGORIES = [
   { id: "VEHICLE", title: "Hỏng phương tiện", desc: "Hỏng xe, thủng lốp, sự cố động cơ trên đường hoặc tại bãi", icon: "truck-alert", color: "#c45b22" },
   { id: "TRAFFIC", title: "Kẹt xe / Nguy cơ trễ hẹn", desc: "Giao thông tắc nghẽn, thời tiết xấu có thể trễ khung giờ hẹn", icon: "traffic-light", color: "#d97706" },
@@ -26,7 +28,17 @@ const CATEGORIES = [
 export default function DriverIncident() {
   const { user } = useAuth();
   const { feed } = useBookings();
-  const activeBooking = feed?.bookings?.[0];
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null);
+  const [submitError, setSubmitError] = useState('');
+  const [reportCode, setReportCode] = useState('');
+  const pending = useRef(false);
+  const activeBooking = selectedTrip ? {bookingCode:selectedTrip.bookingCode || selectedTrip.tripCode,truckPlate:selectedTrip.truckPlate,containers:[{containerNo:selectedTrip.containerNo}]} : null;
+  useEffect(() => {
+    let live=true;
+    void getTransportOrders({status:'active',limit:50}).then(result=>{if(live){const rows=result.orders||result.trips||[];setTrips(rows);setSelectedTrip(rows[0]||null);}}).catch(()=>{if(live)setSubmitError('Không tải được chuyến. Thử lại sau.');});
+    return()=>{live=false;};
+  }, []);
 
   const [category, setCategory] = useState<typeof CATEGORIES[number]["id"]>("VEHICLE");
   const [urgency, setUrgency] = useState<"NORMAL" | "HIGH">("NORMAL");
@@ -35,17 +47,15 @@ export default function DriverIncident() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   const handleSubmit = async () => {
-    if (!description.trim()) {
-      Alert.alert("Thiếu thông tin", "Vui lòng nhập mô tả chi tiết sự cố bạn đang gặp phải.");
-      return;
-    }
-
-    setSubmitting(true);
-    // Giả lập gửi báo cáo về máy chủ điều độ (Dispatcher Incident Queue)
-    setTimeout(() => {
-      setSubmitting(false);
-      setShowSuccessModal(true);
-    }, 800);
+    if (pending.current) return;
+    if (!selectedTrip) { setSubmitError('Chọn chuyến liên quan.'); return; }
+    if (description.trim().length < 5) { setSubmitError('Nhập mô tả ít nhất 5 ký tự.'); return; }
+    pending.current=true;setSubmitting(true);setSubmitError('');
+    try {
+      const result=await reportTripIncident(selectedTrip.id,{category,urgency,description:description.trim()});
+      setReportCode(result.code);setShowSuccessModal(true);
+    } catch(error) { setSubmitError(error instanceof Error ? error.message : 'Chưa gửi được báo cáo. Thử lại.'); }
+    finally {pending.current=false;setSubmitting(false);}
   };
 
   const handleFinish = () => {
@@ -56,7 +66,7 @@ export default function DriverIncident() {
 
   return (
     <View style={ui.page}>
-      <BookingHeader title="Báo cáo sự cố (SOS)" />
+      <BookingHeader title="Báo sự cố" />
 
       <ScrollView contentContainerStyle={[ui.content, { paddingBottom: 50 }]} keyboardShouldPersistTaps="handled">
         {/* Banner khẩn cấp */}
@@ -66,7 +76,7 @@ export default function DriverIncident() {
             <Text style={{ color: "#be123c", fontSize: 15, fontWeight: "700" }}>Thông báo sự cố tới Điều độ cảng</Text>
           </View>
           <Text style={{ color: "#881337", fontSize: 13, lineHeight: 19 }}>
-            Thông tin sẽ được chuyển trực tiếp tới phòng Điều độ trung tâm và nhân viên hiện trường để có giải pháp hỗ trợ kịp thời.
+            Gửi báo cáo theo chuyến đến điều độ.
           </Text>
         </View>
 
@@ -81,6 +91,9 @@ export default function DriverIncident() {
           </View>
         )}
 
+        {trips.length>1 && <ScrollView horizontal contentContainerStyle={{gap:8}}>{trips.map(trip=><TouchableOpacity key={trip.id} disabled={submitting || !selectedTrip} onPress={()=>setSelectedTrip(trip)} style={{padding:10,borderRadius:10,backgroundColor:trip.id===selectedTrip?.id?'#fff7ed':'#fff',borderWidth:1,borderColor:'#e2e8f0'}}><Text style={{color:'#334155',fontSize:12}}>{trip.tripCode}</Text></TouchableOpacity>)}</ScrollView>}
+        {!selectedTrip && <Text style={ui.muted}>Chưa có chuyến đang thực hiện.</Text>}
+        {!!submitError && <Text accessibilityRole="alert" style={{color:'#b91c1c'}}>{submitError}</Text>}
         {/* Chọn mức độ khẩn cấp */}
         <View style={ui.card}>
           <Text style={ui.title}>Mức độ nghiêm trọng</Text>
@@ -166,7 +179,7 @@ export default function DriverIncident() {
             numberOfLines={4}
             value={description}
             onChangeText={setDescription}
-            placeholder="Ví dụ: Xe bị hỏng phanh cách cổng cảng 2km, hoặc container bị cẩu va chạm móp méo tại Block B..."
+            maxLength={2000} placeholder="Ví dụ: Xe bị hỏng phanh cách cổng cảng 2km, hoặc container bị cẩu va chạm móp méo tại Block B..."
             placeholderTextColor="#94a3b8"
             style={{
               backgroundColor: "#f8fafc",
@@ -213,17 +226,6 @@ export default function DriverIncident() {
           )}
         </TouchableOpacity>
 
-        {/* Đường dây nóng hỗ trợ */}
-        <View style={[ui.card, { backgroundColor: "#f8fafc", marginTop: 8 }]}>
-          <Text style={{ color: "#172b3a", fontSize: 14, fontWeight: "700", marginBottom: 8 }}>
-            📞 Đường dây nóng khẩn cấp Cảng Tiên Sa
-          </Text>
-          <View style={{ gap: 6 }}>
-            <Text style={{ color: "#475569", fontSize: 13 }}>• Tổng đài Điều độ cảng: <Text style={{ color: "#ff682c", fontWeight: "700" }}>1900 6868</Text></Text>
-            <Text style={{ color: "#475569", fontSize: 13 }}>• Đội cứu hộ xe tải & kỹ thuật: <Text style={{ color: "#0369a1", fontWeight: "700" }}>0236 3822 555</Text></Text>
-            <Text style={{ color: "#475569", fontSize: 13 }}>• Bảo vệ & An ninh Cổng: <Text style={{ color: "#15803d", fontWeight: "700" }}>0236 3822 111</Text></Text>
-          </View>
-        </View>
       </ScrollView>
 
       {/* Modal Báo cáo thành công */}
@@ -234,10 +236,10 @@ export default function DriverIncident() {
               <Ionicons name="checkmark-circle" size={42} color="#15803d" />
             </View>
             <Text style={{ color: "#172b3a", fontSize: 18, fontWeight: "800", textAlign: "center" }}>
-              Đã gửi sự cố thành công!
+              Đã tiếp nhận báo cáo
             </Text>
             <Text style={{ color: "#64748b", fontSize: 13, textAlign: "center", lineHeight: 20 }}>
-              Thông tin sự cố đã được ghi nhận trên hệ thống. Nhân viên Điều độ sẽ liên hệ hỗ trợ bạn qua điện thoại trong ít phút.
+              Mã báo cáo: {reportCode}. Đã chuyển đến điều độ.
             </Text>
             <TouchableOpacity
               onPress={handleFinish}
