@@ -4,10 +4,12 @@ import { BookingNotificationBanner } from "../../src/features/bookings/component
 import { Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "../../src/features/auth/AuthProvider";
 
 export default function DriverLayout() {
   const path = usePathname();
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
   const tabs = [
     { title: "Tổng quan", path: "/(driver)", icon: "grid-outline", activeIcon: "grid", active: path === "/" || path === "/(driver)" },
     { title: "Lệnh VC", path: "/(driver)/trips", icon: "car-outline", activeIcon: "car", active: path.includes("trip") },
@@ -17,7 +19,7 @@ export default function DriverLayout() {
   ];
 
   return (
-    <BookingProvider>
+    <BookingProvider key={user?.id}>
       <View style={{ flex: 1, backgroundColor: "#f8fafc" }}>
         <Stack
           screenOptions={{

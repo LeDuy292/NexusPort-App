@@ -2,6 +2,11 @@ import type { DriverBooking } from '../bookings/types';
 import type { SmartRoute } from './services/smartRouteService';
 
 export type JourneyStage = 'ready' | 'gate_in' | 'to_yard' | 'handover' | 'gate_out' | 'completed';
+
+export function preferredJourneyBooking(bookings: DriverBooking[]): DriverBooking | undefined {
+  return bookings.find(item => ['checked_in', 'checkedin'].includes(item.status.toLowerCase()))
+    || bookings.find(item => ['approved', 'ready'].includes(item.status.toLowerCase())) || bookings[0];
+}
 export const JOURNEY_STAGES: { id: JourneyStage; title: string; icon: string; description: string }[] = [
   { id: 'ready', title: 'Sẵn sàng', icon: 'checkmark-circle-outline', description: 'Xác nhận sẵn sàng tại khu chờ.' },
   { id: 'gate_in', title: 'Cổng vào', icon: 'enter-outline', description: 'Chờ xác nhận qua cổng vào.' },
@@ -42,7 +47,7 @@ export function journeyStageState(stage: JourneyStage, current: JourneyStage): '
 
 export function bookingJourneyNotice(booking: DriverBooking): string | null {
   const status = booking.status.toLowerCase();
-  if (status === 'pending') return 'Lịch hẹn đang chờ duyệt.';
+  if (status === 'pending') return 'Booking đang chờ duyệt. Chưa thể bắt đầu hành trình hoặc xác nhận đến cổng.';
   if (['canceled', 'cancelled', 'rejected', 'expired'].includes(status)) return 'Lịch hẹn không còn hiệu lực.';
   return null;
 }

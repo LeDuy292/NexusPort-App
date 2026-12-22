@@ -2,12 +2,20 @@ const {test}=require("node:test");
 const assert=require("node:assert/strict");
 const {createHarness}=require("./helpers/loadTypeScript.cjs");
 const user={id:"driver-login",username:"driver",role:"Driver",isActive:true,token:"session-jwt"};
+test('pending bookings cannot confirm arrival, readiness, acknowledge stale calls or claim gate passage',async()=>{
+ const harness=createHarness(()=>{throw Error('Must not send a request');});
+ const service=harness.load('src/features/bookings/bookingService.ts');
+ const booking={id:'pending',status:'pending',dispatch:{status:'called',version:4},gateEntryOrder:{status:'active'}};
+ for(const action of ['arrive','ready','acknowledge','not-ready']) await assert.rejects(service.updateBookingArrival(booking,action),/chưa được duyệt/);
+ await assert.rejects(service.confirmPassedGate(booking),/chưa được duyệt/);
+ assert.equal(harness.requests.length,0);
+});
 test("arrival uses the current booking version and the authenticated login",async()=>{
  const updated={id:"booking-id",dispatch:{status:"ready",version:3}};
  const harness=createHarness(async()=>new Response(JSON.stringify({success:true,data:{booking:updated}}),{status:200}));
  harness.values.set("user",JSON.stringify(user));
  const service=harness.load("src/features/bookings/bookingService.ts");
- assert.deepEqual(JSON.parse(JSON.stringify(await service.updateBookingArrival({id:"booking-id",dispatch:{version:2}},"arrive"))),updated);
+ assert.deepEqual(JSON.parse(JSON.stringify(await service.updateBookingArrival({id:"booking-id",status:"approved",dispatch:{version:2}},"arrive"))),updated);
  const request=harness.requests[0];
  assert.equal(request.url,"http://localhost:3001/api/booking-dispatch/booking-id/arrive");
  assert.equal(request.options.headers.get("Authorization"),"Bearer session-jwt");
@@ -17,7 +25,7 @@ test("first arrival sends version zero; conflicting commands are not retried aut
  const harness=createHarness(async()=>new Response(JSON.stringify({success:false,message:"Điều phối vừa thay đổi."}),{status:409}));
  harness.values.set("user",JSON.stringify(user));
  const service=harness.load("src/features/bookings/bookingService.ts");
- await assert.rejects(service.updateBookingArrival({id:"booking-id",dispatch:null},"arrive"),/vừa thay đổi/);
+ await assert.rejects(service.updateBookingArrival({id:"booking-id",status:"approved",dispatch:null},"arrive"),/vừa thay đổi/);
  assert.equal(harness.requests.length,1);
  assert.deepEqual(JSON.parse(harness.requests[0].options.body),{expectedVersion:0});
  assert.ok(harness.values.get("user"));

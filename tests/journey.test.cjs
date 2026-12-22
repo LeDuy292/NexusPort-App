@@ -60,33 +60,72 @@ const snapshotHarness = handler => {
 };
 const response = (data, status = 200) => new Response(JSON.stringify({ success: status === 200, data, message: 'Dịch vụ tạm gián đoạn' }), { status });
 
-test('a missing map is a separate warning and does not turn successful route/readiness data into a failure', async () => {
-  const h = snapshotHarness(url => Promise.resolve(url.endsWith('/yard-map') ? response(null, 503) : response([])));
-  const result = await h.load('src/features/driver/journeySnapshot.ts').loadJourneySnapshot('booking', 'container');
-  assert.equal(result.error, null);
-  assert.equal(result.route, null);
-  assert.match(result.mapWarning, /tạm gián đoạn/);
-  assert.equal(h.requests.length, 2);
+test('Android release restores handover and exit from the working Node Core despite stale device configuration', async () => {
+  for (const phase of ['at_yard', 'ready_for_gate_out', 'exited']) {
+    const base = 'https://node-core-production-dad3b405.up.railway.app';
+    const canonical = { ...route(phase), bookingId: 'booking', containerId: 'reefer-container' };
+    const h = createHarness(async (url, options) => {
+      assert.ok(url.startsWith(`${base}/api/v1/drivers/me/`));
+      assert.equal(options.headers.get('Authorization'), 'Bearer token');
+      return response(canonical);
+    }, { platform: 'android', dev: false, env: { EXPO_PUBLIC_NODE_CORE_URL: 'http://localhost:4000' } });
+    h.values.set('user', JSON.stringify({ id: 'account', username: 'driver', token: 'token', role: 'Driver', isActive: true }));
+    h.values.set('node_core_base_url', 'https://node-core-production.up.railway.app');
+    const snapshot = await h.load('src/features/driver/journeySnapshot.ts').loadJourneySnapshot('booking', 'reefer-container');
+    assert.equal(snapshot.error, null);
+    assert.equal(snapshot.route.journey.phase, phase);
+    assert.equal(h.load('src/features/driver/journeyPresentation.ts').currentJourneyStage(booking('checked_in', 'consumed'), snapshot.route),
+      { at_yard: 'handover', ready_for_gate_out: 'gate_out', exited: 'completed' }[phase]);
+  }
 });
 
-test('the complete route list supplies the exact booking and approved map without a duplicate detail request', async () => {
-  const routes = [{ bookingId: 'old', containerId: 'same' },
-    { bookingId: 'current', containerId: 'same', navigation: { map: { version: 'approved-route-map' } } }];
-  const h = snapshotHarness(url => Promise.resolve(url.endsWith('/yard-map') ? response(null, 503) : response(routes)));
+test('the selected booking loads without a map request or unrelated route history', async () => {
+  const canonical = { ...route('at_yard'), bookingId: 'current', containerId: 'same', navigation: { map: { version: 'approved-route-map' } } };
+  const h = snapshotHarness(async url => {
+    assert.equal(url, 'http://localhost:4000/api/v1/drivers/me/routes/same?bookingId=current');
+    return response(canonical);
+  });
   const result = await h.load('src/features/driver/journeySnapshot.ts').loadJourneySnapshot('current', 'same');
   assert.equal(result.route.bookingId, 'current');
   assert.equal(result.map.version, 'approved-route-map');
-  assert.equal(result.mapWarning, null);
   assert.equal(result.error, null);
-  assert.equal(h.requests.length, 2);
+  assert.equal(h.requests.length, 1);
 });
 
-test('an available map never hides a failed canonical journey request', async () => {
-  const h = snapshotHarness(url => Promise.resolve(url.endsWith('/yard-map') ? response({ map: { version: 'approved' } }) : response(null, 503)));
+test('missing map data never delays canonical handover progress', async () => {
+  const h = snapshotHarness(async url => {
+    if (url.endsWith('/yard-map')) return new Promise(() => {});
+    return response({ ...route('at_yard'), bookingId: 'booking', containerId: 'container' });
+  });
   const result = await h.load('src/features/driver/journeySnapshot.ts').loadJourneySnapshot('booking', 'container');
-  assert.match(result.error, /tạm gián đoạn/);
-  assert.equal(result.route, null);
-  assert.equal(result.map.version, 'approved');
+  assert.equal(result.route.journey.phase, 'at_yard');
+  assert.equal(result.map, null);
+  assert.equal(result.error, null);
+  assert.equal(h.requests.length, 1);
+});
+
+test('selection must be ready before requesting a journey', async () => {
+  const h = snapshotHarness(() => { throw new Error('unexpected request'); });
+  const load = h.load('src/features/driver/journeySnapshot.ts').loadJourneySnapshot;
+  for (const selection of [[], ['booking'], [undefined, 'container']]) {
+    const result = await load(...selection);
+    assert.equal(result.error, null);
+    assert.equal(result.route, null);
+  }
+  assert.equal(h.requests.length, 0);
+});
+
+test('only a canonical missing gate visit is treated as pre-entry; outages remain visible', async () => {
+  for (const [payload, expected] of [
+    [{ error: { code: 'DRIVER_ROUTE_NOT_FOUND', message: 'Chưa qua cổng' } }, null],
+    [{ message: 'Application not found' }, 'Application not found'],
+    [{ error: { code: 'UNAUTHORIZED', message: 'Cần đăng nhập' } }, 'Cần đăng nhập'],
+  ]) {
+    const h = snapshotHarness(async () => new Response(JSON.stringify(payload), { status: 404 }));
+    const result = await h.load('src/features/driver/journeySnapshot.ts').loadJourneySnapshot('booking', 'container');
+    assert.equal(result.route, null);
+    assert.equal(result.error, expected);
+  }
 });
 
 test('administrative closure ends a stale journey without inventing physical handover or gate timestamps',()=>{

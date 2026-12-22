@@ -50,8 +50,9 @@ type TripLike = Pick<Trip, "status" | "bookingType"> & Partial<Pick<TripDetail, 
 
 export function buildTripFlow(trip: TripLike, booking?: DriverBooking | null): { phases: FlowPhase[]; current: FlowStep | null } {
   const order = STATUS_ORDER[trip.status] ?? -1;
-  const dispatch = booking?.dispatch && booking.dispatch.status !== "withdrawn" ? booking.dispatch : null;
-  const entry = booking?.gateEntryOrder;
+  const awaitingApproval = booking?.status?.toLowerCase() === 'pending';
+  const dispatch = !awaitingApproval && booking?.dispatch && booking.dispatch.status !== "withdrawn" ? booking.dispatch : null;
+  const entry = awaitingApproval ? null : booking?.gateEntryOrder;
   const hasEntryPermission = entry?.status === "active" || dispatch?.status === "acknowledged" || dispatch?.action === "gate_admitted";
   const isPickup = String(trip.bookingType || "").toLowerCase() === "pickup";
   const t = trip.timeline || {};
@@ -78,6 +79,7 @@ export function buildTripFlow(trip: TripLike, booking?: DriverBooking | null): {
   if (!cancelled) currentKey = defs.find((d) => !doneFlags[d.key])?.key || null;
 
   const hintFor = (key: string): string | undefined => {
+    if (awaitingApproval) return 'Booking đang chờ duyệt. Chưa thể bắt đầu hành trình.';
     if (key === "arrive") return booking ? "Khi đến khu chờ tại cổng, bấm \"Đã đến cổng & sẵn sàng\" ở thẻ Lệnh điều phối." : "Chờ lịch hẹn được liên kết với chuyến này.";
     if (key === "call") {
       if (dispatch?.status === "called") return `Điều độ đã gọi bạn. Nhận lệnh trước ${time(dispatch.callExpiresAt) || "hạn phản hồi"}.`;
@@ -110,6 +112,7 @@ export function buildTripFlow(trip: TripLike, booking?: DriverBooking | null): {
 
 /** Nhãn ngắn trên thẻ chuyến: trạng thái lệnh điều phối của lịch hẹn. */
 export function dispatchBadge(trip: TripLike, booking?: DriverBooking | null): { label: string; color: string } | null {
+  if (booking?.status?.toLowerCase() === 'pending') return { label: 'Booking chờ duyệt', color: '#a16207' };
   if (!booking || ["Completed", "Gate Out Completed", "Vehicle Returned", "Cancelled"].includes(trip.status)) return null;
   const order = STATUS_ORDER[trip.status] ?? 0;
   const dispatch = booking.dispatch && booking.dispatch.status !== "withdrawn" ? booking.dispatch : null;
