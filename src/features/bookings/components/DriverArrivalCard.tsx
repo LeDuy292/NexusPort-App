@@ -42,7 +42,7 @@ export function DriverArrivalCard({ booking, disabled = false, compact = false }
   ];
   return <View style={[ui.card, { borderColor: dispatch?.status === "called" ? "#ed6026" : "#395d47" }]}>
     <View style={ui.row}>
-      <Text style={[ui.title, { flex: 1 }]}>{compact ? "Lệnh điều phối xe" : "Đến cổng & chờ điều độ gọi"}</Text>
+      <Text style={[ui.title, { flex: 1 }]}>{compact ? "Lệnh điều phối xe" : "Điều phối vào cảng"}</Text>
       <Text style={{ color: realtimeConnected ? "#15803d" : "#a16207", fontSize: 11 }}>{realtimeConnected ? "● Trực tuyến" : "Đang nối lại"}</Text>
     </View>
     {!compact && steps.map((step) => <View key={step.title} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -56,15 +56,15 @@ export function DriverArrivalCard({ booking, disabled = false, compact = false }
     {admissionReasons.length > 0 && <View accessibilityLiveRegion="polite" style={{ padding: 12, borderRadius: 10, backgroundColor: "#fff7ed", gap: 6 }}>
       <Text style={{ color: "#9a3412", fontWeight: "700" }}>Chưa được gọi vào cổng</Text>
       {admissionReasons.map(reason => <Text key={reason} style={{ color: "#9a3412", fontSize: 13 }}>• {reason}</Text>)}
-      <Text style={ui.muted}>Tiếp tục chờ tại khu chờ. Điều kiện sẽ tự cập nhật khi được xử lý.</Text>
+      <Text style={ui.muted}>Chờ điều độ xử lý.</Text>
     </View>}
     {booking.gateEntryOrder?.status === "active" && <Text style={{ color: "#15803d" }}>Được phép đến cổng với xe {booking.gateEntryOrder.vehiclePlate}. Qua cổng trước: {bookingTime(booking.gateEntryOrder.validUntil)}.</Text>}
-    {booking.gateEntryOrder?.status === "expired" && <Text style={{ color: "#a16207" }}>Lệnh vào cổng đã hết hạn. Chờ điều độ gọi lại; lịch hẹn vẫn được giữ.</Text>}
+    {booking.gateEntryOrder?.status === "expired" && <Text style={{ color: "#a16207" }}>Lệnh hết hạn. Chờ điều độ cấp lại.</Text>}
     {dispatch?.holdUntil && booking.coordination?.isHeld && <Text style={{ color: "#a16207" }}>Chờ dự kiến đến: {bookingTime(dispatch.holdUntil)}</Text>}
     {!dispatch && <>
-      <Text style={ui.muted}>Khi xe đến khu chờ của cảng và có thể vào cổng, hãy báo cho điều độ.</Text>
-      {button("Đã đến cổng & sẵn sàng", "arrive", !booking.coordination?.canArrive)}
-      {!booking.coordination?.canArrive && <Text style={ui.muted}>Có thể xác nhận từ 3 ngày trước giờ hẹn.</Text>}
+      <Text style={ui.muted}>Xác nhận khi xe đã ở khu chờ.</Text>
+      {button("Xác nhận sẵn sàng", "arrive", !booking.coordination?.canArrive)}
+      {!booking.coordination?.canArrive && <Text style={ui.muted}>Chưa đến thời gian xác nhận.</Text>}
     </>}
     {dispatch?.status === "ready" && button("Tạm thời chưa sẵn sàng", "not-ready", false, true)}
     {dispatch?.status === "arrived" && button("Tôi đã sẵn sàng", "ready")}

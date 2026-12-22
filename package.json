@@ -34,6 +34,7 @@
   },
   "scripts": {
     "start": "node scripts/expo.cjs start",
+    "build:apk": "node scripts/build-apk.cjs",
     "android": "node scripts/expo.cjs start --android",
     "ios": "node scripts/expo.cjs start --ios",
     "web": "node scripts/expo.cjs start --web",
@@ -45,9 +46,9 @@
     "test:trips": "node --test tests/trips.test.cjs",
     "test:epass": "node --test tests/epass.test.cjs",
     "test:incident": "node --test tests/incident.test.cjs",
-    "test:realtime": "node --test tests/realtime.test.cjs",
-    "test": "node --test tests/auth.test.cjs tests/bookings.test.cjs tests/smart-route.test.cjs tests/journey.test.cjs tests/trips.test.cjs tests/epass.test.cjs tests/incident.test.cjs tests/realtime.test.cjs",
-    "test:all": "node --test tests/auth.test.cjs tests/bookings.test.cjs tests/smart-route.test.cjs tests/journey.test.cjs tests/trips.test.cjs tests/epass.test.cjs tests/incident.test.cjs tests/realtime.test.cjs"
+    "test:realtime": "node --test tests/realtime.test.cjs tests/trip-summary.test.cjs",
+    "test": "node --test tests/auth.test.cjs tests/bookings.test.cjs tests/smart-route.test.cjs tests/journey.test.cjs tests/trips.test.cjs tests/epass.test.cjs tests/incident.test.cjs tests/realtime.test.cjs tests/trip-summary.test.cjs",
+    "test:all": "node --test tests/auth.test.cjs tests/bookings.test.cjs tests/smart-route.test.cjs tests/journey.test.cjs tests/trips.test.cjs tests/epass.test.cjs tests/incident.test.cjs tests/realtime.test.cjs tests/trip-summary.test.cjs"
   },
   "private": true
 }

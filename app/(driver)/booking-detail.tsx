@@ -128,7 +128,7 @@ export default function BookingDetailScreen() {
 
               {booking.status === "pending" && (
                 <Text style={{ color: "#78350f", lineHeight: 21, fontSize: 13 }}>
-                  Booking này đang chờ điều độ duyệt nên chưa có lịch hẹn để thực hiện. Lịch và các bước xác nhận sẽ mở sau khi được duyệt.
+                  Lịch hẹn đang chờ duyệt.
                 </Text>
               )}
 
@@ -260,7 +260,7 @@ export default function BookingDetailScreen() {
                       </Text>
                     </View>
                     <Text style={[ui.muted, { marginTop: 4, fontSize: 11 }]}>
-                      Tự động cập nhật khi cổng xác nhận Gate In và nhân viên bãi hoàn tất thao tác.
+                      Trạng thái theo xác nhận của cổng và bãi.
                     </Text>
                   </TouchableOpacity>
                 )}

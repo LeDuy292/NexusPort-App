@@ -40,7 +40,7 @@ export async function apiRequest<T = any>(path: string, options: RequestOptions 
     const raw = await response.text();
     try { body = raw ? JSON.parse(raw) : null; } catch { body = null; }
   } catch {
-    throw new ApiError(`Không kết nối được máy chủ ${base}. Kiểm tra backend và địa chỉ API.`, 0);
+    throw new ApiError("Không kết nối được máy chủ. Kiểm tra kết nối mạng và thử lại.", 0);
   } finally {
     clearTimeout(timeout);
   }
@@ -54,8 +54,8 @@ export async function apiRequest<T = any>(path: string, options: RequestOptions 
         expiredListeners.forEach((listener) => listener());
       }
     }
-    throw new ApiError(body?.error?.message || body?.message || `Yêu cầu thất bại (HTTP ${response.status}).`, response.status);
+    throw new ApiError(response.status >= 500 ? "Hệ thống tạm gián đoạn. Thử lại sau." : (body?.error?.message || body?.message || "Không thể thực hiện yêu cầu."), response.status);
   }
-  if (!body) throw new ApiError("Máy chủ trả về dữ liệu không hợp lệ. Kiểm tra địa chỉ API.", response.status);
+  if (!body) throw new ApiError("Chưa nhận được dữ liệu hợp lệ. Thử lại.", response.status);
   return body as T;
 }

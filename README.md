@@ -1,5 +1,30 @@
 # NexusPort App
 
+## Bản Android 1.0.1
+
+Dashboard thống kê toàn bộ chuyến theo tài xế: tổng, chưa hoàn tất, hoàn thành,
+đã hủy. Số liệu lấy từ backend, độc lập với trang đang xem; backend cũ được hỗ trợ
+bằng tổng của các bộ lọc. Danh sách chuyến có phân trang và tự cập nhật khi trở lại
+app/nhận sự kiện. Nút Thông tin mở bảng trượt gồm xe, lịch hẹn, cont, loại hàng,
+khối lượng, seal và vị trí thực tế của đúng lượt.
+
+Backend đi kèm bổ sung `summary` cho API danh sách và `containers` cho API chi tiết
+chuyến. Cần triển khai các thay đổi backend cùng app để nhận đủ thông tin vị trí và
+báo sự cố qua `POST /api/driver/trips/:id/incidents`. API xác minh chuyến thuộc tài
+xế; báo cáo từ tài xế được chuyển tới điều độ, không tự tạo phí hư hỏng.
+
+Build APK đã nhúng JavaScript (không cần Metro):
+
+```powershell
+npm run build:apk
+```
+
+Cần Android SDK, JDK 17+ và hai địa chỉ `EXPO_PUBLIC_API_URL`,
+`EXPO_PUBLIC_NODE_CORE_URL` trong `.env.local`. APK ở `dist/apk/`. Cấu hình hiện tại
+sử dụng khóa debug của dự án cho bản cài thử; chưa cấu hình khóa phát hành Play Store.
+Không đưa khóa ký hoặc token vào Git. Thư mục android/ được sinh bởi Expo prebuild
+nếu chưa tồn tại; version và versionCode lấy từ app.json khi sinh mới.
+
 ## Chạy ứng dụng
 
 1. Chạy backend Express và database của `NexusPort-Backend-Website`.

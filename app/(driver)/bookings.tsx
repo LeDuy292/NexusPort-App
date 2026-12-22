@@ -76,7 +76,7 @@ export default function DriverBookings() {
         {!loading && !error && feed?.profile && !bookings.length && (
           <View style={[ui.card, { alignItems: "center", paddingVertical: 40 }]}>
             <Text style={ui.muted}>
-              Chưa có booking trong nhóm này. Khi công ty phân công, booking sẽ xuất hiện tại đây.
+              Chưa có lịch hẹn trong nhóm này.
             </Text>
           </View>
         )}
