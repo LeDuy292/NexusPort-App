@@ -59,23 +59,23 @@ export default function BookingDetailScreen() {
           <>
             {/* Header Booking Code & Status */}
             <View style={ui.card}>
-              <View style={ui.row}>
-                <View>
+              <View style={{ gap: 10 }}>
+                <View style={{ minWidth: 0 }}>
                   <Text style={{ color: "#64748b", fontSize: 11, fontWeight: "700", textTransform: "uppercase" }}>MÃ BOOKING</Text>
-                  <Text style={{ color: "#0f172a", fontSize: 24, fontWeight: "900", letterSpacing: -0.5, marginTop: 2 }}>
+                  <Text style={{ color: "#0f172a", fontSize: 22, lineHeight: 30, fontWeight: "800", letterSpacing: -0.5, marginTop: 2 }}>
                     {booking.bookingCode}
                   </Text>
                 </View>
                 <BookingStatus status={booking.status} />
               </View>
 
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 4 }}>
                 <View style={{ backgroundColor: "#f1f5f9", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }}>
                   <Text style={{ color: "#0f172a", fontSize: 12, fontWeight: "700" }}>
                     {bookingTypeLabel(booking.bookingType)}
                   </Text>
                 </View>
-                <Text style={{ color: "#64748b", fontSize: 13 }}>{booking.carrierName}</Text>
+                <Text style={{ color: "#64748b", fontSize: 13, flexShrink: 1 }}>{booking.carrierName}</Text>
               </View>
 
               {booking.status === "completed" && (

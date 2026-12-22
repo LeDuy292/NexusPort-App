@@ -166,8 +166,8 @@ export function BookingCard({ booking, style }: { booking: DriverBooking; style?
       activeOpacity={0.8}
       onPress={() => router.push({ pathname: "/(driver)/booking-detail" as any, params: { id: booking.id } })}
     >
-      <View style={ui.row}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View style={{ gap: 10 }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
           <View
             style={{
               width: 32,
@@ -180,7 +180,7 @@ export function BookingCard({ booking, style }: { booking: DriverBooking; style?
           >
             <Ionicons name="document-text-outline" size={18} color="#ff682c" />
           </View>
-          <Text style={{ color: "#0f172a", fontSize: 17, fontWeight: "800" }}>{booking.bookingCode}</Text>
+          <Text style={{ color: "#0f172a", fontSize: 16, lineHeight: 23, fontWeight: "800", flex: 1, minWidth: 0 }}>{booking.bookingCode}</Text>
         </View>
         <BookingStatus status={booking.status} />
       </View>
@@ -210,7 +210,7 @@ export function BookingCard({ booking, style }: { booking: DriverBooking; style?
       ) : booking.status.toLowerCase() === "pending" ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#fffbeb", padding: 8, borderRadius: 10 }}>
           <Ionicons name="hourglass-outline" size={16} color="#d97706" />
-          <Text style={{ color: "#a16207", fontSize: 12, fontWeight: "600" }}>Chờ duyệt lịch hẹn</Text>
+          <Text style={{ color: "#a16207", fontSize: 12, fontWeight: "600" }}>Chờ xác nhận lịch hẹn</Text>
         </View>
       ) : null}
 
@@ -224,8 +224,8 @@ export function BookingCard({ booking, style }: { booking: DriverBooking; style?
       )}
 
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: 8, borderTopWidth: 1, borderTopColor: "#f1f5f9" }}>
-        <Text style={{ color: "#64748b", fontSize: 11 }}>
-          {booking.status === "pending" ? "Khung giờ đề xuất · Chờ điều độ" : booking.carrierName}
+        <Text style={{ color: "#64748b", fontSize: 11, flex: 1, marginRight: 12 }}>
+          {booking.status.toLowerCase() === "pending" ? "Khung giờ đề xuất · Chờ điều độ" : booking.carrierName}
         </Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
           <Text style={{ color: "#ff682c", fontSize: 12, fontWeight: "700" }}>Chi tiết</Text>
@@ -244,7 +244,7 @@ export function BookingApprovalNotice({ pendingCount = 0 }: { pendingCount?: num
           <Ionicons name="time-outline" size={20} color="#b45309" />
         </View>
         <Text style={[ui.title, { flex: 1, color: "#92400e" }]}>
-          {pendingCount ? "Lịch hẹn đang chờ duyệt" : "Chưa có lịch hẹn đã duyệt"}
+          {pendingCount ? "Lịch hẹn chờ xác nhận" : "Chưa có lịch hẹn được xác nhận"}
         </Text>
       </View>
       <Text style={[ui.text, { color: "#78350f" }]}>

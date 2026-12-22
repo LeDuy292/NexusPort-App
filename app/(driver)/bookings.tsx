@@ -6,8 +6,8 @@ import { isApproved } from "../../src/features/bookings/bookingPresentation";
 
 const FILTERS = [
   { key: "all", label: "Tất cả" },
-  { key: "pending", label: "Chờ duyệt" },
-  { key: "approved", label: "Đã duyệt" },
+  { key: "pending", label: "Chờ xác nhận" },
+  { key: "approved", label: "Đã xác nhận" },
 ];
 
 export default function DriverBookings() {

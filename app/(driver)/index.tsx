@@ -1,21 +1,12 @@
 import { useState } from 'react';
 import { Modal, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/features/auth/AuthProvider';
 import { useBookings } from '../../src/features/bookings/BookingProvider';
 import { BookingCard, BookingFeedState, ui } from '../../src/features/bookings/components/BookingUI';
 import { isApproved } from '../../src/features/bookings/bookingPresentation';
 import { TripSummaryCards } from '../../src/features/driver/components/TripSummaryCards';
-
-const ACTIONS = [
-  { label: 'Chuyến vận chuyển', icon: 'truck-fast-outline', route: '/(driver)/trips' },
-  { label: 'Hành trình', icon: 'map-marker-path', route: '/(driver)/yard-navigation' },
-  { label: 'Lịch hẹn', icon: 'clipboard-list-outline', route: '/(driver)/bookings' },
-  { label: 'Lịch cảng', icon: 'calendar-clock', route: '/(driver)/appointments' },
-  { label: 'Báo sự cố', icon: 'alert-circle-outline', route: '/(driver)/incident' },
-  { label: 'Tài khoản', icon: 'card-account-details-outline', route: '/(driver)/account' },
-] as const;
 
 export default function DriverHome() {
   const { user, signOut } = useAuth();
@@ -46,14 +37,9 @@ export default function DriverHome() {
     </View>
     <ScrollView contentContainerStyle={ui.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void reload()} tintColor="#ff682c" />}>
       <BookingFeedState />
-      <View style={ui.row}><Text style={ui.title}>Chuyến được giao</Text><Text style={ui.muted}>Toàn bộ</Text></View>
+      <View style={ui.row}><Text style={ui.title}>Chuyến được giao</Text><TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(driver)/trips')}><Text style={{ color: '#c2410c', fontWeight: '600', fontSize: 12 }}>Xem tất cả →</Text></TouchableOpacity></View>
       <TripSummaryCards summary={tripSummary} unavailable={!!tripSummaryError} />
       {tripSummaryError && <TouchableOpacity onPress={() => void reload()} accessibilityRole="button"><Text style={{ color: '#b45309', fontSize: 12 }}>Chưa tải được thống kê · Thử lại</Text></TouchableOpacity>}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {ACTIONS.map(action => <TouchableOpacity key={action.route} accessibilityRole="button" onPress={() => router.push(action.route as any)} style={{ width: '48%', flexGrow: 1, borderWidth: 1, borderColor: '#e2e8f0', backgroundColor: '#fff', padding: 16, borderRadius: 16, gap: 12 }}>
-          <MaterialCommunityIcons name={action.icon} size={25} color="#ed6026" /><Text style={{ color: '#0f172a', fontSize: 13, fontWeight: '700' }}>{action.label}</Text>
-        </TouchableOpacity>)}
-      </View>
       {next && <View style={{ gap: 10 }}><Text style={ui.title}>Lịch hẹn tiếp theo</Text><BookingCard booking={next} /></View>}
       <View style={ui.row}><Text style={ui.title}>Lịch hẹn gần đây</Text><TouchableOpacity onPress={() => router.push('/(driver)/bookings')}><Text style={{ color: '#ed6026', fontWeight: '700', fontSize: 12 }}>Xem tất cả</Text></TouchableOpacity></View>
       {bookings.slice(0, 3).map(b => <BookingCard key={b.id} booking={b} />)}

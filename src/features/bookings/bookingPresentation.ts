@@ -1,10 +1,10 @@
 export const BOOKING_STATUS: Record<string, { label: string; color: string }> = {
-  pending: { label: "Chờ duyệt", color: "#a16207" },
-  approved: { label: "Đã duyệt", color: "#15803d" },
+  pending: { label: "Chờ xác nhận", color: "#a16207" },
+  approved: { label: "Đã xác nhận", color: "#15803d" },
   ready: { label: "Sẵn sàng vào cổng", color: "#0369a1" },
-  checked_in: { label: "Đã vào cổng", color: "#7c3aed" },
-  completed: { label: "Xong giao nhận", color: "#15803d" },
-  rejected: { label: "Bị từ chối", color: "#b91c1c" },
+  checked_in: { label: "Đã vào cảng", color: "#7c3aed" },
+  completed: { label: "Đã hoàn thành", color: "#15803d" },
+  rejected: { label: "Không chấp thuận", color: "#b91c1c" },
   canceled: { label: "Đã hủy", color: "#b91c1c" },
   expired: { label: "Hết hạn", color: "#64748b" },
 };
