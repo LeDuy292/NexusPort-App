@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 import { useBookings } from "../BookingProvider";
-import { confirmPassedGate, updateBookingArrival } from "../bookingService";
+import { updateBookingArrival } from "../bookingService";
 import { bookingTime, isApproved } from "../bookingPresentation";
 import type { DriverBooking } from "../types";
 import { ui } from "./BookingUI";
@@ -20,13 +20,6 @@ export function DriverArrivalCard({ booking, disabled = false, compact = false }
     setBusy(true); setError(null);
     try { await updateBookingArrival(booking, name); await reload(); }
     catch (err) { setError(err instanceof Error ? err.message : "Không gửi được xác nhận."); await reload(); }
-    finally { setBusy(false); }
-  };
-  const passedGate = async () => {
-    if (busy || disabled || feedError) return;
-    setBusy(true); setError(null);
-    try { await confirmPassedGate(booking); await reload(); }
-    catch (err) { setError(err instanceof Error ? err.message : "Không ghi nhận được. Thử lại hoặc báo nhân viên cổng."); await reload(); }
     finally { setBusy(false); }
   };
   const button = (title: string, name: Parameters<typeof action>[0], unavailable = false, secondary = false) =>
@@ -68,11 +61,7 @@ export function DriverArrivalCard({ booking, disabled = false, compact = false }
     </>}
     {dispatch?.status === "ready" && button("Tạm thời chưa sẵn sàng", "not-ready", false, true)}
     {dispatch?.status === "arrived" && button("Tôi đã sẵn sàng", "ready")}
-    {booking.gateEntryOrder?.status === "active" && !["checked_in", "completed"].includes(String(booking.status || "").toLowerCase()) &&
-      <TouchableOpacity accessibilityRole="button" disabled={busy || disabled || !!feedError} onPress={() => void passedGate()}
-        style={{ padding: 14, borderRadius: 12, backgroundColor: "#15803d", opacity: busy || disabled || feedError ? 0.45 : 1 }}>
-        <Text style={{ color: "white", textAlign: "center", fontWeight: "700" }}>Tôi đã qua cổng vào</Text>
-      </TouchableOpacity>}
+    {booking.gateEntryOrder?.status === "active" && <Text style={ui.muted}>Lệnh gọi chỉ cho phép đến cổng kiểm tra. Chờ hệ thống cổng quét xe và ghi nhận check-in; ứng dụng sẽ tự cập nhật.</Text>}
     {dispatch?.status === "called" && <>
       <Text style={{ color: "#9a3412" }}>Phản hồi trước: {bookingTime(dispatch.callExpiresAt || "")}</Text>
       {button("Tôi đã nhận lệnh gọi", "acknowledge", !booking.coordination?.canAcknowledge)}

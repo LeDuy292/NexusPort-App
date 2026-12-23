@@ -18,9 +18,8 @@ previously approved bookings remain readable during and after the journey.
 | Ready | Dispatcher permission becomes active | Arrival/readiness and call acknowledgment |
 | Gate In | Canonical Gate In is persisted | Present assigned truck for gate recognition |
 | To yard | Arrival at the assigned destination is persisted | Confirm arrival at that destination |
-| Handover | Booking is ready for exit, including all required containers | Confirm container only after Yard completion |
-| To exit | Confirmed position reaches exit gate, or Gate Out completes | Follow the assigned exit route |
-| Gate Out | Canonical Gate Out is persisted | Wait for the gate system |
+| Handover | Booking is ready for exit, including all required containers | Wait for Yard staff completion |
+| Gate Out | Canonical Gate Out is persisted | Follow the exit route and wait for the gate system |
 | Completed | Terminal | Review milestones and booking details |
 
 Completed stages are green, the active stage is yellow, and future stages are
@@ -96,3 +95,5 @@ Restart Node Core and C# and reload/rebuild the app. This change adds no databas
 migration. Keep the existing approved map and dispatcher/gate prerequisites.
 Local UI fixtures in the workspace outputs folder do not connect to a database
 and must not be used as a deployed API.
+
+Driver authority: readiness and call acknowledgment do not record entry. The app has no passage confirmation action; legacy passed-gate requests return 403. Legacy trip Gate In/Out, delivery and unscoped yard arrival mutations return 403. Destination arrival is a driver report scoped to an existing canonical Gate In, booking, container and assigned destination; it does not complete cargo work or authorize exit. Yard staff and Gate remain the sources of completion evidence.
