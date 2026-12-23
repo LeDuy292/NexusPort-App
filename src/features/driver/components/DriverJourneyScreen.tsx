@@ -93,7 +93,7 @@ export default function DriverJourneyScreen() {
   const button = (label: string, onPress: () => void, disabled = false) => <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.primary, disabled && { opacity: .45 }]}>
     <Text style={styles.primaryText}>{acting ? 'Đang cập nhật…' : label}</Text>
   </TouchableOpacity>;
-  const map = <YardRouteMap route={current === 'gate_out' || current === 'completed' ? null : route} map={journey.map} stale={!!journey.error || !!feedError || !!journey.mapWarning} />;
+  const map = <YardRouteMap route={current === 'completed' ? null : route} map={journey.map} stale={!!journey.error || !!feedError || !!journey.mapWarning} />;
 
   return <View style={ui.page}>
     <View style={styles.header}>
@@ -147,7 +147,7 @@ export default function DriverJourneyScreen() {
           {!isCurrent && <TouchableOpacity onPress={() => setViewStage(current)} style={styles.note}><Text style={styles.link}>Chặng hiện tại →</Text></TouchableOpacity>}
           {isCurrent && selected === 'ready' && <DriverArrivalCard booking={booking} disabled={!canCoordinate} />}
           {isCurrent && selected === 'gate_in' && <View style={styles.note}>
-            <Text style={ui.text}>Đến GATE-01 với xe {booking.truckPlate}. Chờ kiểm tra tại cổng.</Text>
+            <Text style={ui.text}>Đến GATE-01 với xe {booking.truckPlate}. Chờ hệ thống cổng quét xe, xác minh và ghi nhận check-in. Ứng dụng tự cập nhật sau khi cổng xác nhận.</Text>
             <Text style={ui.muted}>Lệnh có hiệu lực đến {bookingTime(booking.gateEntryOrder?.validUntil)}.</Text>
           </View>}
           {isCurrent && selected === 'to_yard' && <>
@@ -158,14 +158,15 @@ export default function DriverJourneyScreen() {
           {isCurrent && selected === 'handover' && <>
             <Text style={ui.text}>Vị trí: {target || route?.navigation?.origin?.label || 'Điểm giao nhận được phân công'}</Text>
           </>}
+          {isCurrent && selected === 'gate_out' && <View style={styles.note}><Text style={ui.text}>Bãi đã hoàn tất giao nhận. Di chuyển theo tuyến đến {progress?.exitGateCode || 'cổng ra được phân công'} và chờ cổng quét, kiểm tra và ghi nhận check-out.</Text><Text style={ui.muted}>Chuyến chỉ hoàn thành sau khi hệ thống cổng xác nhận xe đã ra.</Text></View>}
           {actionError && <Text accessibilityRole="alert" style={styles.error}>{actionError}</Text>}
         </View>
         {(journey.error || feedError) && <View accessibilityRole="alert" style={[ui.card, { backgroundColor: '#fff7ed' }]}><Text style={styles.error}>{journey.error || feedError}</Text><Text style={ui.text}>Tạm khóa xác nhận khi chưa cập nhật được hành trình.</Text><TouchableOpacity onPress={() => void refresh()}><Text style={styles.link}>Cập nhật lại</Text></TouchableOpacity></View>}
         <View style={ui.row}><View><Text style={ui.title}>Sơ đồ cảng</Text><Text style={ui.muted}>Vị trí đã xác nhận</Text></View><TouchableOpacity accessibilityLabel="Mở rộng bản đồ" onPress={() => setModal('map')} style={styles.iconButton}><Ionicons name="expand-outline" size={20} color="#172b3a" /></TouchableOpacity></View>
         {map}
         {journey.mapWarning && <View style={styles.note}><Text style={styles.error}>{journey.mapWarning}</Text><TouchableOpacity accessibilityRole="button" onPress={() => void journey.reloadMap()}><Text style={styles.link}>Thử tải lại bản đồ</Text></TouchableOpacity></View>}
-        {current === 'to_yard' && route?.navigation?.status !== 'available' && route?.navigation?.message && <Text style={ui.muted}>{route.navigation.message}</Text>}
-        {isCurrent && current === 'to_yard' && route?.navigation?.status === 'available' && !journey.error && <View style={ui.card}><Text style={ui.title}>Hướng dẫn đến {route.navigation.destinationNode?.label}</Text>{route.navigation.directions.map((line, index) => <Text key={`${index}:${line}`} style={ui.text}>{index + 1}. {line}</Text>)}</View>}
+        {(current === 'to_yard' || current === 'gate_out') && route?.navigation?.status !== 'available' && route?.navigation?.message && <Text style={ui.muted}>{route.navigation.message}</Text>}
+        {isCurrent && (current === 'to_yard' || current === 'gate_out') && route?.navigation?.status === 'available' && !journey.error && <View style={ui.card}><Text style={ui.title}>Hướng dẫn đến {route.navigation.destinationNode?.label}</Text>{route.navigation.directions.map((line, index) => <Text key={`${index}:${line}`} style={ui.text}>{index + 1}. {line}</Text>)}</View>}
         </>}
       </>}
     </ScrollView>}

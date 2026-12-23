@@ -2,12 +2,12 @@ const {test}=require("node:test");
 const assert=require("node:assert/strict");
 const {createHarness}=require("./helpers/loadTypeScript.cjs");
 const user={id:"driver-login",username:"driver",role:"Driver",isActive:true,token:"session-jwt"};
-test('pending bookings cannot confirm arrival, readiness, acknowledge stale calls or claim gate passage',async()=>{
+test('pending bookings cannot confirm arrival, readiness, acknowledge stale calls',async()=>{
  const harness=createHarness(()=>{throw Error('Must not send a request');});
  const service=harness.load('src/features/bookings/bookingService.ts');
  const booking={id:'pending',status:'pending',dispatch:{status:'called',version:4},gateEntryOrder:{status:'active'}};
  for(const action of ['arrive','ready','acknowledge','not-ready']) await assert.rejects(service.updateBookingArrival(booking,action),/chưa được duyệt/);
- await assert.rejects(service.confirmPassedGate(booking),/chưa được duyệt/);
+ assert.equal(service.confirmPassedGate, undefined);
  assert.equal(harness.requests.length,0);
 });
 test("arrival uses the current booking version and the authenticated login",async()=>{
@@ -45,4 +45,10 @@ test("approved schedules remain viewable in history without granting another gat
   assert.equal(canViewAppointment(status),true);
   assert.equal(isApproved(status),false);
  }
+});
+
+test('driver has no passage mutation even with an active permission', () => {
+ const h = createHarness(() => { throw Error('Unexpected request'); });
+ assert.equal(h.load('src/features/bookings/bookingService.ts').confirmPassedGate, undefined);
+ assert.equal(h.requests.length, 0);
 });
