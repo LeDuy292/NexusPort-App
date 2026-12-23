@@ -2,7 +2,7 @@ import { getApiBaseUrl } from "../config/api";
 import { clearSession, readSession } from "../features/auth/sessionStorage";
 
 export class ApiError extends Error {
-  constructor(message: string, public statusCode: number) {
+  constructor(message: string, public statusCode: number, public code?: string) {
     super(message);
     this.name = "ApiError";
   }
@@ -54,7 +54,7 @@ export async function apiRequest<T = any>(path: string, options: RequestOptions 
         expiredListeners.forEach((listener) => listener());
       }
     }
-    throw new ApiError(response.status >= 500 ? "Hệ thống tạm gián đoạn. Thử lại sau." : (body?.error?.message || body?.message || "Không thể thực hiện yêu cầu."), response.status);
+    throw new ApiError(response.status >= 500 ? "Hệ thống tạm gián đoạn. Thử lại sau." : (body?.error?.message || body?.message || "Không thể thực hiện yêu cầu."), response.status, body?.error?.code);
   }
   if (!body) throw new ApiError("Chưa nhận được dữ liệu hợp lệ. Thử lại.", response.status);
   return body as T;

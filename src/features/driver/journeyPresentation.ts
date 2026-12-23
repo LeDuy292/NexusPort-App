@@ -2,6 +2,11 @@ import type { DriverBooking } from '../bookings/types';
 import type { SmartRoute } from './services/smartRouteService';
 
 export type JourneyStage = 'ready' | 'gate_in' | 'to_yard' | 'handover' | 'gate_out' | 'completed';
+
+export function preferredJourneyBooking(bookings: DriverBooking[]): DriverBooking | undefined {
+  return bookings.find(item => ['checked_in', 'checkedin'].includes(item.status.toLowerCase()))
+    || bookings.find(item => ['approved', 'ready'].includes(item.status.toLowerCase())) || bookings[0];
+}
 export const JOURNEY_STAGES: { id: JourneyStage; title: string; icon: string; description: string }[] = [
   { id: 'ready', title: 'Sẵn sàng', icon: 'checkmark-circle-outline', description: 'Xác nhận sẵn sàng tại khu chờ.' },
   { id: 'gate_in', title: 'Cổng vào', icon: 'enter-outline', description: 'Chờ xác nhận qua cổng vào.' },

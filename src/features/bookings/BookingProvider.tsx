@@ -5,8 +5,11 @@ import type { BookingFeed, BookingNotification } from "./types";
 import { subscribeDriverRealtime, subscribeYardRealtime } from "../driver/services/realtimeService";
 
 import { getTripSummary, type TripSummary } from '../driver/services/tripService';
+import { JourneyCache } from '../driver/journeyCache';
+import { preferredJourneyBooking } from '../driver/journeyPresentation';
 
 interface BookingContextValue {
+  journeyCache: JourneyCache;
   tripSummary: TripSummary | null;
   tripSummaryError: string | null;
   feed: BookingFeed | null;
@@ -33,23 +36,37 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   const busy = useRef(false);
   const requested = useRef(false);
   const mounted = useRef(true);
+  const journeyCache = useRef(new JourneyCache()).current;
+  const summaryBusy = useRef(false);
+
+  const reloadSummary = useCallback(async () => {
+    if (summaryBusy.current) return;
+    summaryBusy.current = true;
+    try {
+      const next = await getTripSummary();
+      if (mounted.current) { setTripSummary(next); setTripSummaryError(null); }
+    } catch {
+      if (mounted.current) setTripSummaryError('Chưa cập nhật được thống kê chuyến.');
+    } finally { summaryBusy.current = false; }
+  }, []);
 
   const reload = useCallback(async () => {
     if (busy.current) { requested.current = true; return; }
     busy.current = true;
+    void reloadSummary();
     try {
-      const [feedResult, summaryResult] = await Promise.allSettled([getBookingFeed(), getTripSummary()]);
-      if (!mounted.current) return;
-      if (summaryResult.status === 'fulfilled') { setTripSummary(summaryResult.value); setTripSummaryError(null); }
-      else setTripSummaryError('Chưa cập nhật được thống kê chuyến.');
-      if (feedResult.status === 'rejected') throw feedResult.reason;
-      const next = feedResult.value;
+      const next = await getBookingFeed();
       if (!mounted.current) return;
       const newest = seen.current && next.notifications.find((item) => !item.isRead && !seen.current!.has(item.id));
       if (newest) setBanner(newest);
       seen.current = new Set(next.notifications.map((item) => item.id));
       setFeed(next);
       setError(null);
+      const selected = preferredJourneyBooking(next.bookings);
+      const container = selected?.containers[0];
+      if (selected && container && !journeyCache.peek(selected.id, container.id)) {
+        void journeyCache.load(selected.id, container.id).catch(() => {});
+      }
     } catch (err) {
       if (mounted.current) setError(err instanceof Error ? err.message : "Không tải được booking.");
     } finally {
@@ -57,7 +74,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
       if (mounted.current) setLoading(false);
       if (requested.current && mounted.current) { requested.current = false; void reload(); }
     }
-  }, []);
+  }, [journeyCache, reloadSummary]);
 
   useEffect(() => {
     mounted.current = true;
@@ -115,7 +132,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     }));
   };
 
-  return <BookingContext.Provider value={{ feed, loading, error, reload, tripSummary, tripSummaryError, markRead, banner, realtimeConnected, dismissBanner: () => setBanner(null) }}>{children}</BookingContext.Provider>;
+  return <BookingContext.Provider value={{ journeyCache, feed, loading, error, reload, tripSummary, tripSummaryError, markRead, banner, realtimeConnected, dismissBanner: () => setBanner(null) }}>{children}</BookingContext.Provider>;
 }
 
 export function useBookings() {

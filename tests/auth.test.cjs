@@ -180,10 +180,10 @@ test("Android emulator fallback uses the host bridge instead of device localhost
 test("local web uses local ports even if an older setup configured the deployed services", async () => {
   const harness = createHarness(async () => reply({}), { env: {
     EXPO_PUBLIC_API_URL: "https://api.nexusport.io.vn/api/",
-    EXPO_PUBLIC_NODE_CORE_URL: "https://node-core-production.up.railway.app/api/v1/",
+    EXPO_PUBLIC_NODE_CORE_URL: "https://node-core-production-dad3b405.up.railway.app/api/v1/",
   } });
   harness.values.set("api_base_url", "https://api.nexusport.io.vn");
-  harness.values.set("node_core_base_url", "https://node-core-production.up.railway.app");
+  harness.values.set("node_core_base_url", "https://node-core-production-dad3b405.up.railway.app");
   const config = harness.load("src/config/api.ts");
   assert.equal(await config.getApiBaseUrl(), "http://localhost:3001");
   assert.equal(await config.getNodeCoreBaseUrl(), "http://localhost:4000");
@@ -198,7 +198,7 @@ test("Android release uses deployed Express and Node Core with the local .env an
   harness.values.set("node_core_base_url", "http://old-lan-host:4000");
   await harness.load(authPath).login("driver01", "password", "Driver");
   assert.equal(harness.requests[0].url, "https://api.nexusport.io.vn/api/auth/login");
-  assert.equal(await harness.load("src/config/api.ts").getNodeCoreBaseUrl(), "https://node-core-production.up.railway.app");
+  assert.equal(await harness.load("src/config/api.ts").getNodeCoreBaseUrl(), "https://node-core-production-dad3b405.up.railway.app");
 });
 
 test("Expo host replaces a stale endpoint from the removed server-settings screen", async () => {

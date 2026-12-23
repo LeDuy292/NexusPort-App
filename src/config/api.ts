@@ -54,7 +54,7 @@ export function getApiBaseUrl(): Promise<string> {
 export function getNodeCoreBaseUrl(): Promise<string> {
   return resolveOrigin({
     port: 4000,
-    deployedOrigin: "https://node-core-production.up.railway.app",
+    deployedOrigin: "https://node-core-production-dad3b405.up.railway.app",
     localOverride: process.env.EXPO_PUBLIC_NODE_CORE_URL,
     storageKey: "node_core_base_url",
     pathSuffix: /\/api\/v1$/,
